@@ -59,3 +59,10 @@ pids
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 /generated/prisma
+
+# Uploaded documents
+/storage/documents/*
+!/storage/documents/.gitkeep
+
+# Uploaded documents
+/uploads/
