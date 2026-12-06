@@ -6,8 +6,9 @@ import { CatalogueModule } from "./catalogue/catalogue.module.js";
 import { AuthModule } from './auth/auth.module.js';
 import { VisitorModule } from "./visitor/visitor.module.js";
 import { ConversationsModule } from "./conversations/conversations.module.js";
+import { DocumentsModule } from "./documents/documents.module.js";
 @Module({
-  imports: [PrismaModule, CatalogueModule, AuthModule, VisitorModule, ConversationsModule ],
+  imports: [PrismaModule, CatalogueModule, AuthModule, VisitorModule, ConversationsModule, DocumentsModule],
   controllers: [AppController],
   providers: [AppService],
 })

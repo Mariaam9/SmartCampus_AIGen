@@ -80,14 +80,14 @@ enum MessageRole {
 // ============================================================
 
 model Etablissement {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique
+  id          Int     @id @default(autoincrement())
+  code        String  @unique
   nom         String
   description String?
   logoUrl     String?
 
-  formations   Formation[]
-  documents    Document[]
+  formations Formation[]
+  documents  Document[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -96,13 +96,13 @@ model Etablissement {
 }
 
 model Formation {
-  id             Int              @id @default(autoincrement())
+  id              Int               @id @default(autoincrement())
   etablissementId Int
-  nom            String
-  description    String?
-  niveau         String?
-  duree          String?
-  statut         PublicationStatus @default(BROUILLON)
+  nom             String
+  description     String?
+  niveau          String?
+  duree           String?
+  statut          PublicationStatus @default(BROUILLON)
 
   etablissement       Etablissement        @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
   specialites         Specialite[]
@@ -110,6 +110,7 @@ model Formation {
   prerequis           Prerequis[]
   tarifs              Tarif[]
   preinscriptions     Preinscription[]
+  documents           Document[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -120,7 +121,7 @@ model Formation {
 }
 
 model Specialite {
-  id          Int    @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   formationId Int
   nom         String
   description String?
@@ -136,13 +137,13 @@ model Specialite {
 }
 
 model Programme {
-  id           Int    @id @default(autoincrement())
+  id           Int     @id @default(autoincrement())
   specialiteId Int
   nom          String
   description  String?
   annee        Int?
 
-  specialite       Specialite        @relation(fields: [specialiteId], references: [id], onDelete: Cascade)
+  specialite        Specialite         @relation(fields: [specialiteId], references: [id], onDelete: Cascade)
   programmeMatieres ProgrammeMatiere[]
 
   createdAt DateTime @default(now())
@@ -153,8 +154,8 @@ model Programme {
 }
 
 model Matiere {
-  id          Int    @id @default(autoincrement())
-  code        String @unique
+  id          Int     @id @default(autoincrement())
+  code        String  @unique
   nom         String
   description String?
   credits     Float?
@@ -169,8 +170,8 @@ model Matiere {
 
 model ProgrammeMatiere {
   programmeId Int
-  matiereId  Int
-  semestre   Int?
+  matiereId   Int
+  semestre    Int?
   coefficient Float?
 
   programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
@@ -182,7 +183,7 @@ model ProgrammeMatiere {
 }
 
 model ConditionAdmission {
-  id                Int              @id @default(autoincrement())
+  id                Int               @id @default(autoincrement())
   formationId       Int
   description       String
   statutPublication PublicationStatus @default(BROUILLON)
@@ -200,7 +201,7 @@ model ConditionAdmission {
 }
 
 model Prerequis {
-  id          Int    @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   formationId Int
   description String
   niveau      String?
@@ -215,10 +216,10 @@ model Prerequis {
 }
 
 model Tarif {
-  id                Int              @id @default(autoincrement())
+  id                Int               @id @default(autoincrement())
   formationId       Int
   libelle           String
-  montant           Decimal          @db.Decimal(10, 2)
+  montant           Decimal           @db.Decimal(10, 2)
   modalitesPaiement String?
   statutPublication PublicationStatus @default(BROUILLON)
   dateDebutValidite DateTime?
@@ -309,19 +310,18 @@ model Responsable {
   @@map("responsables")
 }
 
-
 // ============================================================
 // VISITEURS / CONVERSATIONS
 // ============================================================
 
 model VisitorSession {
-  id              Int      @id @default(autoincrement())
-  sessionToken    String   @unique
-  createdAt       DateTime @default(now())
-  expiresAt       DateTime
-  lastActivityAt  DateTime @default(now())
-  messageCount    Int      @default(0)
-  userId          Int?
+  id             Int      @id @default(autoincrement())
+  sessionToken   String   @unique
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+  lastActivityAt DateTime @default(now())
+  messageCount   Int      @default(0)
+  userId         Int?
 
   user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   conversations Conversation[]
@@ -332,12 +332,12 @@ model VisitorSession {
 }
 
 model Conversation {
-  id              Int      @id @default(autoincrement())
-  userId          Int?
+  id               Int     @id @default(autoincrement())
+  userId           Int?
   visitorSessionId Int?
-  titre           String?
+  titre            String?
 
-  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   visitorSession VisitorSession? @relation(fields: [visitorSessionId], references: [id], onDelete: SetNull)
   messages       Message[]
 
@@ -370,13 +370,13 @@ model Message {
 // ============================================================
 
 model Preinscription {
-  id             Int                 @id @default(autoincrement())
-  candidatId     Int
-  formationId    Int
-  statut         PreinscriptionStatus @default(BROUILLON)
-  commentaire    String?
-  dateCreation   DateTime            @default(now())
-  dateModification DateTime          @updatedAt
+  id               Int                  @id @default(autoincrement())
+  candidatId       Int
+  formationId      Int
+  statut           PreinscriptionStatus @default(BROUILLON)
+  commentaire      String?
+  dateCreation     DateTime             @default(now())
+  dateModification DateTime             @updatedAt
 
   candidat  Candidat  @relation(fields: [candidatId], references: [id], onDelete: Cascade)
   formation Formation @relation(fields: [formationId], references: [id], onDelete: Restrict)
@@ -391,13 +391,13 @@ model Preinscription {
 }
 
 model Equivalence {
-  id                Int               @id @default(autoincrement())
-  preinscriptionId  Int
-  diplomeSource     String
+  id                  Int               @id @default(autoincrement())
+  preinscriptionId    Int
+  diplomeSource       String
   etablissementSource String?
-  description       String?
-  statut            EquivalenceStatus @default(EN_ATTENTE)
-  decision          String?
+  description         String?
+  statut              EquivalenceStatus @default(EN_ATTENTE)
+  decision            String?
 
   preinscription Preinscription @relation(fields: [preinscriptionId], references: [id], onDelete: Cascade)
 
@@ -410,7 +410,7 @@ model Equivalence {
 }
 
 model RendezVous {
-  id               Int               @id @default(autoincrement())
+  id               Int              @id @default(autoincrement())
   preinscriptionId Int
   responsableId    Int
   dateHeure        DateTime
@@ -430,8 +430,8 @@ model RendezVous {
 }
 
 model Entretien {
-  id           Int      @id @default(autoincrement())
-  rendezVousId Int      @unique
+  id           Int     @id @default(autoincrement())
+  rendezVousId Int     @unique
   resultat     String?
   commentaire  String?
   score        Float?
@@ -449,36 +449,41 @@ model Entretien {
 // ============================================================
 
 model Document {
-  id             Int            @id @default(autoincrement())
-  etablissementId Int
-  nom            String
-  type           String
-  description    String?
-  uploadedBy     Int?
-  statut         DocumentStatus @default(ACTIF)
+  id                Int               @id @default(autoincrement())
+  etablissementId   Int
+  formationId       Int?
+  nom               String
+  type              String
+  description       String?
+  uploadedBy        Int?
+  statut            DocumentStatus    @default(ACTIF)
+  statutPublication PublicationStatus @default(BROUILLON)
 
-  etablissement Etablissement @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
-  uploader      User?         @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+  etablissement Etablissement     @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
+  formation     Formation?        @relation(fields: [formationId], references: [id], onDelete: SetNull)
+  uploader      User?             @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
   versions      DocumentVersion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([etablissementId])
+  @@index([formationId])
   @@index([statut])
+  @@index([statutPublication])
   @@map("documents")
 }
 
 model DocumentVersion {
-  id             Int      @id @default(autoincrement())
-  documentId     Int
-  version        Int
-  nomFichier     String
-  cheminFichier  String
-  taille         BigInt?
-  hash           String?
+  id            Int     @id @default(autoincrement())
+  documentId    Int
+  version       Int
+  nomFichier    String
+  cheminFichier String
+  taille        BigInt?
+  hash          String?
 
-  document    Document              @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document    Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
   traitements TraitementDocument[]
   chunks      DocumentChunk[]
 
@@ -508,11 +513,12 @@ model TraitementDocument {
 }
 
 model DocumentChunk {
-  id                Int    @id @default(autoincrement())
+  id                Int                         @id @default(autoincrement())
   documentVersionId Int
   contenu           String
   chunkIndex        Int
   metadata          Json?
+  embedding         Unsupported("vector(384)")?
 
   documentVersion DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
 
