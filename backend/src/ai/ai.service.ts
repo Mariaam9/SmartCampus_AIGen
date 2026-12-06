@@ -29,14 +29,26 @@ export interface AiChatResponse {
 @Injectable()
 export class AiService {
   private readonly aiServiceUrl: string;
+  private readonly timeoutMs: number;
 
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
-    this.aiServiceUrl =
+    this.aiServiceUrl = (
       this.configService.get<string>("AI_SERVICE_URL") ??
-      "http://localhost:8000";
+      "http://localhost:8000"
+    ).replace(/\/+$/, "");
+
+    const configuredTimeout = Number(
+      this.configService.get<string>("AI_SERVICE_TIMEOUT_MS") ??
+      120000,
+    );
+
+    this.timeoutMs =
+      Number.isFinite(configuredTimeout) && configuredTimeout > 0
+        ? configuredTimeout
+        : 120000;
   }
 
   async generateResponse(
@@ -48,7 +60,7 @@ export class AiService {
           `${this.aiServiceUrl}/api/v1/chat`,
           request,
           {
-            timeout: 120000,
+            timeout: this.timeoutMs,
           },
         ),
       );
