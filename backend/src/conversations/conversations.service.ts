@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   GoneException,
@@ -9,10 +10,16 @@ import {
   HttpStatus,
   UnauthorizedException,
 } from "@nestjs/common";
-import { randomBytes } from "node:crypto";
-import { PrismaService } from "../prisma/prisma.service.js";
 
-function positiveInteger(value: string | undefined, fallback: number): number {
+import { randomBytes } from "node:crypto";
+
+import { PrismaService } from "../prisma/prisma.service.js";
+import { AiService } from "../ai/ai.service.js";
+
+function positiveInteger(
+  value: string | undefined,
+  fallback: number,
+): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
@@ -53,19 +60,20 @@ export class ConversationsService
 
   private cleanupTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly aiService: AiService,
+  ) {}
 
   onModuleInit(): void {
     if (process.env.NODE_ENV === "test") {
       return;
     }
 
-    // Nettoyage au démarrage.
     void this.cleanupExpiredData().catch((error: unknown) => {
       console.error("Erreur lors du nettoyage initial :", error);
     });
 
-    // Nettoyage périodique.
     this.cleanupTimer = setInterval(
       () => {
         void this.cleanupExpiredData().catch((error: unknown) => {
@@ -84,12 +92,37 @@ export class ConversationsService
     }
   }
 
+  // ============================================================
+  // VISITOR CONVERSATIONS
+  // ============================================================
+
   /**
-   * Crée automatiquement une session visiteur
-   * et une nouvelle conversation.
+   * Creates a visitor conversation when called without a userId.
+   * Supports authenticated conversation creation when userId is provided.
    */
-  async createConversation() {
+  async createConversation(): Promise<{
+    conversationId: number;
+    sessionToken: string;
+    createdAt: Date;
+    expiresAt: Date;
+    messageLimit: number;
+    contextLimit: number;
+  }>;
+
+  async createConversation(userId: number): Promise<{
+    id: number;
+    titre: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }>;
+
+  async createConversation(userId?: number) {
+    if (userId !== undefined) {
+      return this.createAuthenticatedConversation(userId);
+    }
+
     const now = new Date();
+
     const expiresAt = new Date(
       now.getTime() + this.sessionTtlMinutes * 60 * 1000,
     );
@@ -123,8 +156,7 @@ export class ConversationsService
   }
 
   /**
-   * Enregistre un message utilisateur et récupère
-   * les derniers messages utiles pour le contexte IA.
+   * Saves a visitor message and retrieves its conversation context.
    */
   async sendMessage(
     conversationId: number,
@@ -151,6 +183,7 @@ export class ConversationsService
     }
 
     const now = new Date();
+
     const newExpiresAt = new Date(
       now.getTime() + this.sessionTtlMinutes * 60 * 1000,
     );
@@ -160,7 +193,6 @@ export class ConversationsService
     );
 
     return this.prisma.$transaction(async (tx) => {
-      // Vérifier que la conversation appartient à cette session.
       const conversation = await tx.conversation.findFirst({
         where: {
           id: conversationId,
@@ -199,11 +231,6 @@ export class ConversationsService
         );
       }
 
-      /*
-       * Incrément atomique :
-       * empêche deux requêtes simultanées de dépasser
-       * la limite de messages.
-       */
       const update = await tx.visitorSession.updateMany({
         where: {
           id: session.id,
@@ -237,7 +264,6 @@ export class ConversationsService
         );
       }
 
-      // Enregistrer le message utilisateur.
       const savedMessage = await tx.message.create({
         data: {
           conversationId,
@@ -247,7 +273,6 @@ export class ConversationsService
         },
       });
 
-      // Récupérer les derniers messages encore valides.
       const recentMessages = await tx.message.findMany({
         where: {
           conversationId,
@@ -286,8 +311,7 @@ export class ConversationsService
   }
 
   /**
-   * Récupère les messages d'une conversation.
-   * La lecture renouvelle également l'activité de la session.
+   * Retrieves visitor conversation messages and renews the session.
    */
   async getMessages(
     conversationId: number,
@@ -364,11 +388,13 @@ export class ConversationsService
       },
     });
 
-    const context = messages.slice(-this.contextMessages).map((message) => ({
-      role: message.role,
-      content: message.contenu,
-      createdAt: message.createdAt,
-    }));
+    const context = messages
+      .slice(-this.contextMessages)
+      .map((message) => ({
+        role: message.role,
+        content: message.contenu,
+        createdAt: message.createdAt,
+      }));
 
     return {
       conversationId,
@@ -378,10 +404,8 @@ export class ConversationsService
     };
   }
 
-
   /**
-   * Enregistre temporairement une réponse de l'assistant.
-   * Ne consomme pas le quota des messages utilisateur.
+   * Saves a temporary assistant response for a visitor conversation.
    */
   async saveAssistantMessage(
     conversationId: number,
@@ -410,9 +434,11 @@ export class ConversationsService
     }
 
     const now = new Date();
+
     const newExpiresAt = new Date(
       now.getTime() + this.sessionTtlMinutes * 60 * 1000,
     );
+
     const messageExpiresAt = new Date(
       now.getTime() + this.messageTtlHours * 60 * 60 * 1000,
     );
@@ -481,7 +507,9 @@ export class ConversationsService
             { expiresAt: { gt: now } },
           ],
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: {
+          createdAt: "desc",
+        },
         take: this.contextMessages,
         select: {
           role: true,
@@ -502,8 +530,152 @@ export class ConversationsService
     });
   }
 
+  // ============================================================
+  // AUTHENTICATED CANDIDATE CONVERSATIONS + AI
+  // ============================================================
+
   /**
-   * Supprime périodiquement les données temporaires expirées.
+   * Creates a conversation owned by an authenticated candidate.
+   */
+  async createAuthenticatedConversation(userId: number) {
+    return this.prisma.conversation.create({
+      data: {
+        userId,
+        titre: "Nouvelle conversation",
+      },
+      select: {
+        id: true,
+        titre: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  /**
+   * Alias for compatibility with the authenticated integration controller.
+   */
+  async createAuthenticatedMessage(
+    userId: number,
+    conversationId: number,
+    rawContent: unknown,
+  ) {
+    return this.createMessage(userId, conversationId, rawContent);
+  }
+
+  /**
+   * Saves a candidate message, calls FastAPI through AiService,
+   * and persists the assistant response.
+   */
+  async createMessage(
+    userId: number,
+    conversationId: number,
+    rawContent: unknown,
+  ) {
+    const content =
+      typeof rawContent === "string" ? rawContent.trim() : "";
+
+    if (!content) {
+      throw new BadRequestException("The message cannot be empty.");
+    }
+
+    if (content.length > this.maxMessageLength) {
+      throw new BadRequestException(
+        `The message cannot exceed ${this.maxMessageLength} characters.`,
+      );
+    }
+
+    // Verify that the conversation belongs to this candidate.
+    const conversation = await this.prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
+        userId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!conversation) {
+      throw new NotFoundException("Conversation not found.");
+    }
+
+    // Retrieve the previous messages for the AI context.
+    const previousMessages = await this.prisma.message.findMany({
+      where: {
+        conversationId,
+        role: {
+          in: ["USER", "ASSISTANT"],
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 10,
+      select: {
+        role: true,
+        contenu: true,
+      },
+    });
+
+    const history = previousMessages
+      .reverse()
+      .map((message) => ({
+        role:
+          message.role === "USER"
+            ? "user" as const
+            : "assistant" as const,
+        content: message.contenu,
+      }));
+
+    // Persist the candidate message.
+    const userMessage = await this.prisma.message.create({
+      data: {
+        conversationId,
+        role: "USER",
+        contenu: content,
+      },
+    });
+
+    // Call the FastAPI AI service through NestJS.
+    const aiResult = await this.aiService.generateResponse({
+      conversation_id: conversationId,
+      message: content,
+      history,
+    });
+
+    // Persist the assistant response.
+    const assistantMessage = await this.prisma.message.create({
+      data: {
+        conversationId,
+        role: "ASSISTANT",
+        contenu: aiResult.response,
+      },
+    });
+
+    // Update conversation activity.
+    await this.prisma.conversation.update({
+      where: {
+        id: conversationId,
+      },
+      data: {
+        updatedAt: new Date(),
+      },
+    });
+
+    return {
+      userMessage,
+      assistantMessage,
+      model: aiResult.model,
+    };
+  }
+
+  // ============================================================
+  // TEMPORARY DATA CLEANUP
+  // ============================================================
+
+  /**
+   * Periodically deletes expired visitor data.
    */
   private async cleanupExpiredData(): Promise<void> {
     const now = new Date();
