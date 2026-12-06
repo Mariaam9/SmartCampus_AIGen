@@ -2,12 +2,16 @@
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.chat import ChatRequest, ChatResponse
+
 from app.services.llm_service import (
     llm_service,
     LLMConnectionError,
     LLMTimeoutError,
+    LLMResponseError,
 )
+
 from app.core.config import settings
+
 
 router = APIRouter(prefix="/api/v1", tags=["AI Service"])
 
@@ -72,14 +76,12 @@ async def chat(request: ChatRequest):
         }
     ]
 
-    # Add previous conversation history.
     for message in request.history:
         messages.append({
             "role": message.role,
             "content": message.content,
         })
 
-    # Add the current user message exactly once.
     messages.append({
         "role": "user",
         "content": request.message,
@@ -100,6 +102,12 @@ async def chat(request: ChatRequest):
         )
 
     except LLMConnectionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc),
+        )
+
+    except LLMResponseError as exc:
         raise HTTPException(
             status_code=502,
             detail=str(exc),

@@ -12,6 +12,10 @@ class LLMTimeoutError(Exception):
     pass
 
 
+class LLMResponseError(Exception):
+    pass
+
+
 class LLMService:
 
     def __init__(self):
@@ -24,10 +28,11 @@ class LLMService:
             "model": self.model,
             "messages": messages,
             "stream": False,
+            "think": False,
             "options": {
                 "temperature": settings.LLM_TEMPERATURE,
-                "num_predict": settings.LLM_MAX_TOKENS
-            }
+                "num_predict": settings.LLM_MAX_TOKENS,
+            },
         }
 
         try:
@@ -37,13 +42,38 @@ class LLMService:
 
                 response = await client.post(
                     f"{self.base_url}/api/chat",
-                    json=payload
+                    json=payload,
                 )
 
                 response.raise_for_status()
-                data = response.json()
 
-                return data["message"]["content"]
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    raise LLMResponseError(
+                        "Ollama returned invalid JSON."
+                    ) from exc
+
+                if not isinstance(data, dict):
+                    raise LLMResponseError(
+                        "Ollama returned an invalid response structure."
+                    )
+
+                message = data.get("message")
+
+                if not isinstance(message, dict):
+                    raise LLMResponseError(
+                        "Ollama returned an invalid message structure."
+                    )
+
+                content = message.get("content")
+
+                if not isinstance(content, str) or not content.strip():
+                    raise LLMResponseError(
+                        "Ollama returned an empty assistant response."
+                    )
+
+                return content.strip()
 
         except httpx.TimeoutException as exc:
             raise LLMTimeoutError(

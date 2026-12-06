@@ -54,8 +54,11 @@ export class AiService {
   async generateResponse(
     request: AiChatRequest,
   ): Promise<AiChatResponse> {
+
+    let data: AiChatResponse;
+
     try {
-      const { data } = await firstValueFrom(
+      const result = await firstValueFrom(
         this.httpService.post<AiChatResponse>(
           `${this.aiServiceUrl}/api/v1/chat`,
           request,
@@ -65,8 +68,10 @@ export class AiService {
         ),
       );
 
-      return data;
+      data = result.data;
+
     } catch (error: unknown) {
+
       if (
         typeof error === "object" &&
         error !== null &&
@@ -92,5 +97,29 @@ export class AiService {
         "Cannot connect to AI service.",
       );
     }
+
+    if (
+      !data ||
+      typeof data.response !== "string" ||
+      data.response.trim().length === 0
+    ) {
+      throw new BadGatewayException(
+        "AI service returned an empty response.",
+      );
+    }
+
+    if (
+      typeof data.model !== "string" ||
+      data.model.trim().length === 0
+    ) {
+      throw new BadGatewayException(
+        "AI service returned an invalid model identifier.",
+      );
+    }
+
+    return {
+      response: data.response.trim(),
+      model: data.model,
+    };
   }
 }

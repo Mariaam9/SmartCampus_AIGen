@@ -16,5 +16,5 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    response: str
+    response: str = Field(..., min_length=1)
     model: str
