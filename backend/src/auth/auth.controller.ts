@@ -29,6 +29,8 @@ export class AuthController {
   }
 
   @Post("register/responsable")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN")
   registerResponsable(@Body() dto: RegisterResponsableDto) {
     return this.authService.registerResponsable(dto);
   }
@@ -41,10 +43,7 @@ export class AuthController {
   @Get("me")
   @UseGuards(JwtAuthGuard)
   getProfile(@CurrentUser() user: authUserInterface.AuthenticatedUser) {
-  return {
-    message: "You are authenticated.",
-    user,
-  };
+    return this.authService.getProfile(user);
 }
 @Get("admin-test")
 @UseGuards(JwtAuthGuard, RolesGuard)
