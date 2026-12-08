@@ -8,6 +8,14 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
     seed: "tsx prisma/seed.ts",
+
+    initShadowDb: `
+      CREATE EXTENSION IF NOT EXISTS vector;
+    `,
+  },
+
+  experimental: {
+    externalTables: true,
   },
 
   datasource: {

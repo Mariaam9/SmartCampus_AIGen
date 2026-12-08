@@ -1,30 +1,27 @@
-
-# ==========================================
-# SmartCampus AI - Python Dependencies
+﻿# SmartCampus AI - Python Dependencies
 # Python 3.12
-# ==========================================
 
 # AI Service
 fastapi
 uvicorn[standard]
+python-multipart
 
 # Agentic Orchestration
 langgraph
 
-# Vector Database - PostgreSQL / pgvector
+# Vector Database
 pgvector
 psycopg[binary]
 
-# PDF Extraction
+# Document Extraction
 PyMuPDF
-
-# DOCX Extraction
 python-docx
 
 # Embeddings
-sentence-transformers
+sentence-transformers==5.1.2
+transformers==4.57.3
+huggingface-hub==0.36.2
 
 # LLM communication
 httpx
-
 pydantic-settings
