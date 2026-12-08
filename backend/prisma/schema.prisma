@@ -450,7 +450,7 @@ model Entretien {
 
 model Document {
   id                Int               @id @default(autoincrement())
-  etablissementId   Int
+  etablissementId   Int?
   formationId       Int?
   nom               String
   type              String
@@ -459,7 +459,7 @@ model Document {
   statut            DocumentStatus    @default(ACTIF)
   statutPublication PublicationStatus @default(BROUILLON)
 
-  etablissement Etablissement     @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
+  etablissement Etablissement?    @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
   formation     Formation?        @relation(fields: [formationId], references: [id], onDelete: SetNull)
   uploader      User?             @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
   versions      DocumentVersion[]

@@ -8,19 +8,24 @@ import {
   ParseIntPipe,
   UseGuards,
   Delete,
-} from "@nestjs/common";
-
-import { DocumentsService } from "./documents.service.js";
-import { UpdateDocumentDto } from "./dto/update-document.dto.js";
-import {
   Post,
   UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from "@nestjs/common";
 
-import { FileInterceptor } from "@nestjs/platform-express";
-import { documentUploadOptions } from "./document-upload.config.js";
+import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
+
+import { DocumentsService } from "./documents.service.js";
+import { UpdateDocumentDto } from "./dto/update-document.dto.js";
 import { CreateDocumentDto } from "./dto/create-document.dto.js";
+import { DataCreateDocumentsDto } from "./dto/data-create-documents.dto.js";
+
+import {
+  documentUploadOptions,
+  bulkDocumentUploadOptions,
+} from "./document-upload.config.js";
+
 import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
 import * as authUserInterface from "../auth/auth-user.interface.js";
 
@@ -54,32 +59,56 @@ export class DocumentsController {
     return this.documentsService.update(id, dto);
   }
 
-@Post()
-@UseInterceptors(
-  FileInterceptor("file", documentUploadOptions),
-)
-create(
-  @Body() dto: CreateDocumentDto,
-  @UploadedFile() file: Express.Multer.File,
-  @CurrentUser() user: authUserInterface.AuthenticatedUser,
-) {
-  return this.documentsService.create(dto, file, user.id);
-}
-@Post(":id/versions")
-@UseInterceptors(FileInterceptor("file", documentUploadOptions))
-createVersion(
-  @Param("id", ParseIntPipe) id: number,
-  @UploadedFile() file: Express.Multer.File,
-) {
-  return this.documentsService.createVersion(id, file);
-}
+  @Post()
+  @UseInterceptors(
+    FileInterceptor("file", documentUploadOptions),
+  )
+  create(
+    @Body() dto: CreateDocumentDto,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: authUserInterface.AuthenticatedUser,
+  ) {
+    return this.documentsService.create(dto, file, user.id);
+  }
 
-@Get(":id/versions")
-findVersions(@Param("id", ParseIntPipe) id: number) {
-  return this.documentsService.findVersions(id);
-}
-@Delete(":id")
-remove(@Param("id", ParseIntPipe) id: number) {
-  return this.documentsService.remove(id);
-}
+  // ==========================================
+  // BULK UPLOAD DOCUMENTS
+  // ==========================================
+
+  @Post("upload_files")
+  @UseInterceptors(
+    FilesInterceptor("files", 50, bulkDocumentUploadOptions),
+  )
+  uploadFiles(
+    @Body() dto: DataCreateDocumentsDto,
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: authUserInterface.AuthenticatedUser,
+  ) {
+    return this.documentsService.uploadFiles(
+      dto,
+      files,
+      user.id,
+    );
+  }
+
+  @Post(":id/versions")
+  @UseInterceptors(
+    FileInterceptor("file", documentUploadOptions),
+  )
+  createVersion(
+    @Param("id", ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.documentsService.createVersion(id, file);
+  }
+
+  @Get(":id/versions")
+  findVersions(@Param("id", ParseIntPipe) id: number) {
+    return this.documentsService.findVersions(id);
+  }
+
+  @Delete(":id")
+  remove(@Param("id", ParseIntPipe) id: number) {
+    return this.documentsService.remove(id);
+  }
 }

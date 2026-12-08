@@ -498,6 +498,82 @@ def _extract_docx(content: bytes) -> dict[str, Any]:
     }
 
 
+def _extract_text_file(
+    content: bytes,
+    extension: str,
+) -> dict[str, Any]:
+    """Extract UTF-8 TXT or Markdown content while preserving text."""
+
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(
+            "The text file must use UTF-8 encoding."
+        ) from exc
+
+    # Normalize line endings without removing paragraph structure.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+    if not text.strip():
+        raise ValueError("No extractable text found in the file.")
+
+    sections = []
+
+    if extension == ".md":
+        current_section = _new_section()
+        heading_pattern = re.compile(
+            r"^#{1,6}[ \t]+(.+?)\s*#*\s*$"
+        )
+
+        for line in text.split("\n"):
+            match = heading_pattern.match(line.strip())
+
+            if match:
+                if (
+                    current_section["content"].strip()
+                    or current_section["tables"]
+                ):
+                    sections.append(current_section)
+
+                current_section = _new_section(
+                    match.group(1).strip()
+                )
+
+                # Keep the original Markdown heading in indexed content.
+                _append_text(current_section, line)
+
+            else:
+                _append_text(current_section, line)
+
+        if (
+            current_section["content"].strip()
+            or current_section["tables"]
+        ):
+            sections.append(current_section)
+
+    else:
+        section = _new_section()
+        section["content"] = text.strip()
+        sections.append(section)
+
+    total_characters = sum(
+        len(section["content"])
+        for section in sections
+    )
+
+    if total_characters == 0:
+        raise ValueError("No extractable text found in the file.")
+
+    return {
+        "file_type": "TXT" if extension == ".txt" else "MD",
+        "pages_count": None,
+        "sections": sections,
+        "page_details": [],
+        "extracted_characters": total_characters,
+        "warnings": [],
+    }
+
+
 def extract_document(
     content: bytes,
     filename: str,
@@ -528,9 +604,12 @@ def extract_document(
 
         result = _extract_docx(content)
 
+    elif extension in (".txt", ".md"):
+        result = _extract_text_file(content, extension)
+
     else:
         raise ValueError(
-            "Unsupported format. Only PDF and DOCX are accepted."
+            "Unsupported format. Only PDF, DOCX, TXT and MD are accepted."
         )
 
     return {
@@ -544,6 +623,7 @@ def extract_document(
         ),
         **result,
     }
+
 
 def _extract_pdf_cell_text(page, cell_bbox) -> str:
     """

@@ -1,4 +1,4 @@
-
+﻿
 import { BadRequestException } from "@nestjs/common";
 import { diskStorage } from "multer";
 import { extname, join } from "node:path";
@@ -22,7 +22,14 @@ export const documentUploadOptions = {
     files: 1,
   },
 
-  fileFilter: (_request: any, file: { originalname: string; mimetype: string; }, callback: (arg0: BadRequestException | null, arg1: boolean) => void) => {
+  fileFilter: (
+    _request: any,
+    file: { originalname: string; mimetype: string },
+    callback: (
+      error: BadRequestException | null,
+      acceptFile: boolean,
+    ) => void,
+  ) => {
     const extension = extname(file.originalname).toLowerCase();
 
     const isPdf =
@@ -33,15 +40,35 @@ export const documentUploadOptions = {
       extension === ".docx" &&
       file.mimetype === DOCX_MIME;
 
-    if (!isPdf && !isDocx) {
+    const isTxt =
+      extension === ".txt" &&
+      file.mimetype === "text/plain";
+
+    const isMd =
+      extension === ".md" &&
+      (
+        file.mimetype === "text/markdown" ||
+        file.mimetype === "text/plain"
+      );
+
+    if (!isPdf && !isDocx && !isTxt && !isMd) {
       return callback(
         new BadRequestException(
-          "Only PDF and DOCX files are allowed.",
+          "Only PDF, DOCX, TXT and MD files are allowed.",
         ),
         false,
       );
     }
 
     callback(null, true);
+  },
+
+};
+
+export const bulkDocumentUploadOptions = {
+  ...documentUploadOptions,
+  limits: {
+    ...documentUploadOptions.limits,
+    files: 50,
   },
 };

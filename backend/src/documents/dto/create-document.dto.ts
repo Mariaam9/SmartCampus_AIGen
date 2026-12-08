@@ -22,10 +22,11 @@ export class CreateDocumentDto {
   @MaxLength(1000)
   description?: string;
 
+    @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  etablissementId!: number;
+  etablissementId?: number;
 
   @IsOptional()
   @Type(() => Number)

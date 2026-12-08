@@ -122,4 +122,66 @@ export class AiService {
       model: data.model,
     };
   }
+
+  async processDocument(
+    documentId: number,
+    versionId: number,
+    filename: string,
+    fileBuffer: Buffer,
+    mimetype: string,
+  ): Promise<Record<string, unknown>> {
+    const formData = new FormData();
+
+    const fileBlob = new Blob(
+      [new Uint8Array(fileBuffer)],
+      { type: mimetype },
+    );
+
+    formData.append("file", fileBlob, filename);
+    formData.append("document_id", String(documentId));
+    formData.append("version_id", String(versionId));
+
+    try {
+      const result = await firstValueFrom(
+        this.httpService.post<Record<string, unknown>>(
+          `${this.aiServiceUrl}/api/v1/documents/process`,
+          formData,
+          {
+            timeout: this.timeoutMs,
+            maxBodyLength: Infinity,
+            maxContentLength: Infinity,
+          },
+        ),
+      );
+
+      return result.data;
+
+    } catch (error: unknown) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "ECONNABORTED"
+      ) {
+        throw new GatewayTimeoutException(
+          "Document processing timed out.",
+        );
+      }
+
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error
+      ) {
+        throw new BadGatewayException(
+          "AI service failed to process the document.",
+        );
+      }
+
+      throw new ServiceUnavailableException(
+        "Cannot connect to AI service for document processing.",
+      );
+    }
+  }
+
 }

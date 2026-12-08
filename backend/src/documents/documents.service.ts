@@ -6,17 +6,23 @@ import {
   InternalServerErrorException,
 } from "@nestjs/common";
 
-import { unlink } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
+import { basename, extname } from "node:path";
 
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DocumentStatus } from "../generated/prisma/client.js";
+import { AiService } from "../ai/ai.service.js";
 
 import { CreateDocumentDto } from "./dto/create-document.dto.js";
 import { UpdateDocumentDto } from "./dto/update-document.dto.js";
+import { DataCreateDocumentsDto } from "./dto/data-create-documents.dto.js";
 
 @Injectable()
 export class DocumentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly aiService: AiService,
+  ) {}
 
   // ==========================================
   // GET ALL DOCUMENTS
@@ -127,97 +133,101 @@ export class DocumentsService {
   // ==========================================
   // UPDATE DOCUMENT
   // ==========================================
-async update(id: number, dto: UpdateDocumentDto) {
-  const document = await this.prisma.document.findFirst({
-    where: {
-      id,
-      statut: {
-        not: "SUPPRIME",
+
+  async update(id: number, dto: UpdateDocumentDto) {
+    const document = await this.prisma.document.findFirst({
+      where: {
+        id,
+        statut: {
+          not: "SUPPRIME",
+        },
       },
-    },
-    select: {
-      id: true,
-      etablissementId: true,
-      formationId: true,
-    },
-  });
-
-  if (!document) {
-    throw new NotFoundException(
-      `Document with ID ${id} not found`,
-    );
-  }
-
-  const targetEtablissementId =
-    dto.etablissementId ?? document.etablissementId;
-
-  const targetFormationId =
-    dto.formationId !== undefined
-      ? dto.formationId
-      : document.formationId;
-
-  if (dto.etablissementId !== undefined) {
-    const etablissement =
-      await this.prisma.etablissement.findUnique({
-        where: { id: targetEtablissementId },
-        select: { id: true },
-      });
-
-    if (!etablissement) {
-      throw new NotFoundException(
-        `Etablissement ${targetEtablissementId} not found.`,
-      );
-    }
-  }
-
-  if (targetFormationId !== null) {
-    const formation = await this.prisma.formation.findUnique({
-      where: { id: targetFormationId },
       select: {
         id: true,
         etablissementId: true,
+        formationId: true,
       },
     });
 
-    if (!formation) {
+    if (!document) {
       throw new NotFoundException(
-        `Formation ${targetFormationId} not found.`,
+        `Document with ID ${id} not found`,
       );
     }
 
-    if (formation.etablissementId !== targetEtablissementId) {
-      throw new BadRequestException(
-        "The selected formation does not belong to the selected institution.",
-      );
+    const targetEtablissementId =
+      dto.etablissementId ?? document.etablissementId;
+
+    const targetFormationId =
+      dto.formationId !== undefined
+        ? dto.formationId
+        : document.formationId;
+
+    if (dto.etablissementId !== undefined) {
+      const etablissement =
+        await this.prisma.etablissement.findUnique({
+          where: { id: targetEtablissementId! },
+          select: { id: true },
+        });
+
+      if (!etablissement) {
+        throw new NotFoundException(
+          `Etablissement ${targetEtablissementId} not found.`,
+        );
+      }
     }
+
+    if (targetFormationId !== null) {
+      const formation = await this.prisma.formation.findUnique({
+        where: { id: targetFormationId },
+        select: {
+          id: true,
+          etablissementId: true,
+        },
+      });
+
+      if (!formation) {
+        throw new NotFoundException(
+          `Formation ${targetFormationId} not found.`,
+        );
+      }
+
+      if (
+        targetEtablissementId === null ||
+        formation.etablissementId !== targetEtablissementId
+      ) {
+        throw new BadRequestException(
+          "The selected formation does not belong to the selected institution.",
+        );
+      }
+    }
+
+    return this.prisma.document.update({
+      where: { id },
+      data: {
+        ...dto,
+        etablissementId: targetEtablissementId,
+        formationId: targetFormationId,
+      },
+      include: {
+        etablissement: {
+          select: {
+            id: true,
+            code: true,
+            nom: true,
+          },
+        },
+        formation: {
+          select: {
+            id: true,
+            nom: true,
+            niveau: true,
+            statut: true,
+          },
+        },
+      },
+    });
   }
-
-  return this.prisma.document.update({
-    where: { id },
-    data: {
-      ...dto,
-      etablissementId: targetEtablissementId,
-      formationId: targetFormationId,
-    },
-    include: {
-      etablissement: {
-        select: {
-          id: true,
-          code: true,
-          nom: true,
-        },
-      },
-      formation: {
-        select: {
-          id: true,
-          nom: true,
-          niveau: true,
-          statut: true,
-        },
-      },
-    },
-  });
-}
 
   // ==========================================
   // CREATE DOCUMENT
@@ -234,22 +244,25 @@ async update(id: number, dto: UpdateDocumentDto) {
       );
     }
 
-    const etablissement =
-      await this.prisma.etablissement.findUnique({
-        where: {
-          id: dto.etablissementId,
-        },
-        select: {
-          id: true,
-        },
-      });
+    // Validate establishment only when provided
+    if (dto.etablissementId !== undefined) {
+      const etablissement =
+        await this.prisma.etablissement.findUnique({
+          where: {
+            id: dto.etablissementId,
+          },
+          select: {
+            id: true,
+          },
+        });
 
-    if (!etablissement) {
-      await unlink(file.path).catch(() => undefined);
+      if (!etablissement) {
+        await unlink(file.path).catch(() => undefined);
 
-      throw new NotFoundException(
-        `Etablissement ${dto.etablissementId} not found.`,
-      );
+        throw new NotFoundException(
+          `Etablissement ${dto.etablissementId} not found.`,
+        );
+      }
     }
 
     // Validate the selected formation
@@ -272,7 +285,11 @@ async update(id: number, dto: UpdateDocumentDto) {
         );
       }
 
-      if (formation.etablissementId !== dto.etablissementId) {
+      // A formation must belong to the selected establishment
+      if (
+        dto.etablissementId === undefined ||
+        formation.etablissementId !== dto.etablissementId
+      ) {
         await unlink(file.path).catch(() => undefined);
 
         throw new BadRequestException(
@@ -287,7 +304,9 @@ async update(id: number, dto: UpdateDocumentDto) {
           nom: dto.nom,
           type: dto.type,
           description: dto.description,
-          etablissementId: dto.etablissementId,
+          ...(dto.etablissementId !== undefined
+            ? { etablissementId: dto.etablissementId }
+            : {}),
           formationId: dto.formationId,
           uploadedBy: userId,
 
@@ -327,13 +346,128 @@ async update(id: number, dto: UpdateDocumentDto) {
           taille: version.taille?.toString() ?? null,
         })),
       };
-    } catch {
+        } catch (error: unknown) {
+      console.error("DOCUMENT CREATION DATABASE ERROR:", error);
+
       await unlink(file.path).catch(() => undefined);
 
       throw new InternalServerErrorException(
         "Unable to save the document. The uploaded file was removed.",
       );
     }
+  }
+
+  // ==========================================
+  // BULK UPLOAD DOCUMENTS
+  // ==========================================
+
+  async uploadFiles(
+    dto: DataCreateDocumentsDto,
+    files: Express.Multer.File[],
+    userId: number,
+  ) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException(
+        "At least one document file is required.",
+      );
+    }
+
+    if (files.length > 50) {
+      throw new BadRequestException(
+        "A maximum of 50 files is allowed.",
+      );
+    }
+
+    const results: Array<Record<string, unknown>> = [];
+
+    for (const file of files) {
+      let documentId: number | undefined;
+      let versionId: number | undefined;
+
+      try {
+        const documentName = basename(
+          file.originalname,
+          extname(file.originalname),
+        );
+
+        // Create an independent document and version
+        const createdDocument = await this.create(
+          {
+            nom: documentName,
+            type: dto.type,
+            description: dto.description,
+            etablissementId: dto.etablissementId,
+            formationId: dto.formationId,
+          },
+          file,
+          userId,
+        );
+
+        documentId = createdDocument.id;
+        versionId = createdDocument.versions[0]?.id;
+
+        if (!versionId) {
+          throw new Error(
+            "The document version was not created.",
+          );
+        }
+
+        // Read uploaded file
+        const fileBuffer = await readFile(file.path);
+
+        // Process through existing FastAPI pipeline
+        const processing = await this.aiService.processDocument(
+          documentId,
+          versionId,
+          file.originalname,
+          fileBuffer,
+          file.mimetype,
+        );
+
+        // Return the same complete structure as GET /documents/:id
+        const document = await this.findOne(documentId);
+
+        results.push({
+          status: "SUCCESS",
+          document,
+          processing,
+        });
+
+      } catch (error: unknown) {
+        let document: unknown = null;
+
+        if (documentId !== undefined) {
+          try {
+            document = await this.findOne(documentId);
+          } catch {
+            document = null;
+          }
+        }
+
+        results.push({
+          status: "FAILED",
+          filename: file.originalname,
+          document,
+          documentId: documentId ?? null,
+          versionId: versionId ?? null,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unknown document processing error.",
+        });
+      }
+    }
+
+    const succeeded = results.filter(
+      (result) => result.status === "SUCCESS",
+    ).length;
+
+    return {
+      totalFiles: files.length,
+      succeeded,
+      failed: files.length - succeeded,
+      results,
+    };
   }
 
   // ==========================================
