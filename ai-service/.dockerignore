@@ -1,0 +1,17 @@
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.venv
+venv
+env
+.git
+.env
+.env.*
+.pytest_cache
+.mypy_cache
+.cache
+*.log
+*.gguf
+*.safetensors
+uploads

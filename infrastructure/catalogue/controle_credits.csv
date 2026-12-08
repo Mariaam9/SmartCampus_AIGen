@@ -1,0 +1,99 @@
+﻿formation;parcours;annee;semestre;groupe;matieres;credits_connus;credits_absents
+Génie Informatique;Tronc commun;1;1;Hors options / non précisé;14;30;0
+Génie Informatique;Tronc commun;1;2;Hors options / non précisé;14;30;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;2;3;Hors options / non précisé;12;30;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;2;4;Hors options / non précisé;13;30;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;5;Hors options / non précisé;10;24;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;5;Option — OP1 Systèmes distribués 3;2;6;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;5;Option — OP2 Systèmes embarqués;2;6;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;5;Option — OP3 Sécurité;2;6;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;5;Option — OP4 IA avancée;2;6;0
+Génie Informatique;GLID - Génie Logiciel et Informatique Décisionnelle;3;6;Hors options / non précisé;3;30;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;2;3;Hors options / non précisé;12;30;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;2;4;Hors options / non précisé;13;30;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;5;Hors options / non précisé;10;24;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;5;Option — OP1 Systèmes distribués 3;2;6;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;5;Option — OP2 Systèmes embarqués;2;6;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;5;Option — OP3 QoS et BlockChain;2;6;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;5;Option — OP4 IA avancée;2;6;0
+Génie Informatique;ARSI - Administration Réseau et Sécurité Informatique;3;6;Hors options / non précisé;3;30;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;2;3;Hors options / non précisé;12;30;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;2;4;Hors options / non précisé;13;30;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;5;Hors options / non précisé;10;24;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;5;Option — OP1 Systèmes distribués 3;2;6;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;5;Option — OP2 Systèmes embarqués;2;6;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;5;Option — OP3 Sécurité;2;6;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;5;Option — OP4 ERP et Automatisation;2;6;0
+Génie Informatique;SDIA - Science des Données et Intelligence Artificielle;3;6;Hors options / non précisé;3;30;0
+Génie Civil;Cursus Génie civil;1;1;Hors options / non précisé;14;0;14
+Génie Civil;Cursus Génie civil;1;2;Hors options / non précisé;12;0;12
+Génie Civil;Cursus Génie civil;2;3;Hors options / non précisé;13;0;13
+Génie Civil;Cursus Génie civil;2;4;Hors options / non précisé;13;0;13
+Génie Civil;Cursus Génie civil;3;5;Hors options / non précisé;9;0;9
+Génie Civil;Cursus Génie civil;3;5;"Options au choix GC3 103-1 à 103-7 ; correspondance code et nombre de choix à vérifier";7;0;7
+Génie Civil;Cursus Génie civil;3;5;Option : Bâtiments;4;0;4
+Génie Civil;Cursus Génie civil;3;5;Option : Ponts et chaussées;4;0;4
+Génie Civil;Cursus Génie civil;3;5;Option : Ouvrages maritimes;4;0;4
+Génie Civil;Cursus Génie civil;3;6;Hors options / non précisé;3;0;3
+Génie Industriel;Cursus Génie industriel;1;1;Hors options / non précisé;13;30;0
+Génie Industriel;Cursus Génie industriel;1;2;Hors options / non précisé;13;30;0
+Génie Industriel;Cursus Génie industriel;2;3;Hors options / non précisé;14;30;0
+Génie Industriel;Cursus Génie industriel;2;4;Hors options / non précisé;15;30;0
+Génie Industriel;Cursus Génie industriel;3;5;Hors options / non précisé;13;25;0
+Génie Industriel;Cursus Génie industriel;3;6;Hors options / non précisé;3;30;0
+Génie Industriel;Cursus Génie industriel;3;5;Option : Outils d’aide à la décision;3;5;0
+Génie Industriel;Cursus Génie industriel;3;5;Option : Énergétique;3;5;0
+Génie Mécanique;Cursus Génie mécanique;1;1;Hors options / non précisé;13;30;0
+Génie Mécanique;Cursus Génie mécanique;1;2;Hors options / non précisé;15;30;0
+Génie Mécanique;Cursus Génie mécanique;2;3;Hors options / non précisé;15;28;0
+Génie Mécanique;Cursus Génie mécanique;2;4;Hors options / non précisé;15;31;0
+Génie Mécanique;Cursus Génie mécanique;2;4;Version nouveau programme : À vérifier;1;1;0
+Génie Mécanique;Cursus Génie mécanique;2;4;Version ancien programme : À vérifier;1;1;0
+Génie Mécanique;Cursus Génie mécanique;3;5;Hors options / non précisé;17;25;0
+Génie Mécanique;Cursus Génie mécanique;3;6;Hors options / non précisé;3;30;0
+Génie Mécanique;Cursus Génie mécanique;3;5;Option : Mécatronique;3;4;0
+Génie Mécanique;Cursus Génie mécanique;3;5;Option : Énergie;4;5;0
+Génie Mécanique;Cursus Génie mécanique;3;5;Option : Industrie 4.0;5;6;0
+Génie des Procédés;Cursus Génie des procédés;1;1;Hors options / non précisé;14;31;0
+Génie des Procédés;Cursus Génie des procédés;1;2;Hors options / non précisé;14;29;0
+Génie des Procédés;Cursus Génie des procédés;2;3;Hors options / non précisé;15;29;0
+Génie des Procédés;Cursus Génie des procédés;2;4;Hors options / non précisé;15;31;0
+Génie des Procédés;Cursus Génie des procédés;3;5;Hors options / non précisé;9;17;0
+Génie des Procédés;Cursus Génie des procédés;3;6;Hors options / non précisé;3;30;0
+Génie des Procédés;Cursus Génie des procédés;3;5;Option : Énergétique;6;13;0
+Génie des Procédés;Cursus Génie des procédés;3;5;Option : Environnement;6;13;0
+Génie des Procédés;Cursus Génie des procédés;3;5;Option : Pétrole;6;13;0
+Génie des Procédés;Cursus Génie des procédés;3;5;Option : Agroalimentaire;6;13;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;1;1;Hors options / non précisé;10;30;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;1;2;Hors options / non précisé;11;30;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;2;3;Hors options / non précisé;11;30;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;2;4;Hors options / non précisé;12;30;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;3;5;Hors options / non précisé;12;30;0
+Licence en Génie Logiciel et Système d'Information;Génie Logiciel et Système d'Information;3;6;Hors options / non précisé;1;30;0
+Licence in Business Administration;Business Administration;1;1;Hors options / non précisé;9;0;9
+Licence in Business Administration;Business Administration;1;2;Hors options / non précisé;8;0;8
+Licence in Business Administration;Business Administration;2;3;Hors options / non précisé;8;0;8
+Licence in Business Administration;Business Administration;2;4;Hors options / non précisé;8;0;8
+Licence in Business Administration;Business Administration;3;5;Hors options / non précisé;9;0;9
+Licence in Business Administration;Business Administration;3;6;Hors options / non précisé;9;0;9
+Licence in Business Intelligence;Business Intelligence;1;1;Hors options / non précisé;12;0;12
+Licence in Business Intelligence;Business Intelligence;1;2;Hors options / non précisé;11;0;11
+Licence in Business Intelligence;Business Intelligence;2;3;Hors options / non précisé;12;0;12
+Licence in Business Intelligence;Business Intelligence;2;4;Hors options / non précisé;12;0;12
+Licence in Business Intelligence;Business Intelligence;3;5;Hors options / non précisé;12;0;12
+Licence in Business Intelligence;Business Intelligence;3;6;Hors options / non précisé;1;0;1
+Licence Nationale en Gestion;Management;3;5;Hors options / non précisé;9;0;9
+Licence Nationale en Gestion;Management;3;6;Hors options / non précisé;9;0;9
+Licence Nationale en Gestion;Finance;3;5;Hors options / non précisé;9;0;9
+Licence Nationale en Gestion;Finance;3;6;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Marketing;3;6;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Ressources humaines;3;5;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Ressources humaines;3;6;Hors options / non précisé;9;0;9
+Licence Nationale en Gestion;Tronc commun;1;1;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Tronc commun;1;2;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Tronc commun;2;3;Hors options / non précisé;8;0;8
+Licence Nationale en Gestion;Tronc commun;2;4;Hors options / non précisé;8;0;8
+Mastère en Comptabilité;Cursus Comptabilité;1;1;Hors options / non précisé;8;0;8
+Mastère en Comptabilité;Cursus Comptabilité;1;2;Hors options / non précisé;7;0;7
+Mastère en Comptabilité;Cursus Comptabilité;2;3;Hors options / non précisé;8;0;8
+Mastère en Comptabilité;Cursus Comptabilité;2;4;Hors options / non précisé;1;0;1

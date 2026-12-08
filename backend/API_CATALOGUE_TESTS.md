@@ -1,125 +1,46 @@
-# Vérification des API du catalogue – tâches 1 à 3
+# Vérification du service catalogue
 
-## Ce qui est couvert par le code
+Ce fichier documente les tests et les limites constatées dans l'état actuel du Backend. Il ne certifie pas qu'une commande a été exécutée dans l'environnement local.
 
-- CRUD des formations, spécialités, programmes, matières, conditions d'admission,
-  prérequis et tarifs.
-- Association et désassociation des matières à un programme.
-- Routes publiques limitées aux formations publiées et aux données associées à une
-  formation publiée.
-- Tarifs et conditions d'admission publics limités au statut `PUBLIE` et à leur
-  période de validité (`dateDebutValidite` / `dateFinValidite`).
-- Routes de gestion permettant de consulter aussi les brouillons et archives.
-- Validation des DTO HTTP par `ValidationPipe` : transformation des nombres,
-  suppression interdite des propriétés inconnues et rejet des propriétés non déclarées.
-- Contrôles des champs obligatoires, du montant et de la cohérence des dates.
-- Traduction des erreurs Prisma d'unicité et de relation en erreurs HTTP.
-- Tests unitaires du service avec Prisma simulé, y compris la régression de
-  sélection des dates lors de la modification.
+## Tests suivis par Git
 
-## Installation et tests (Windows PowerShell)
+Le test ciblé `src/catalogue/catalogue.service.spec.ts` vérifie des règles du service catalogue et utilise un Prisma simulé. La suite comprend également les tests auth, contrôleur et le test e2e générique sous `backend/test/`. Aucun de ces fichiers n'est une preuve, à lui seul, d'un test d'intégration sur PostgreSQL.
 
-Ouvrir PowerShell dans le dossier `backend` du projet, puis exécuter :
+Depuis le dossier `backend`, les commandes disponibles sont :
 
-```powershell
-npm ci
-```
-
-Si l'installation se termine sans erreur :
-
-```powershell
+```bash
 npm test -- --runInBand src/catalogue/catalogue.service.spec.ts
 npm run build
 ```
 
-Pour exécuter les tests e2e déjà configurés dans le projet :
+## Contrats de routes actuels
 
-```powershell
-npm run test:e2e -- --runInBand
-```
+`main.ts` applique `setGlobalPrefix("api")`; `CatalogueController` est annoté `@Controller('api')`. Les URL effectives ont donc le préfixe double : `http://localhost:3000/api/api/...`. Les URL `/api/formations` et `/api/gestion/...` montrées dans les anciennes captures et dans d'anciennes versions de ce guide sont obsolètes pour le code courant.
 
-Les tests e2e ne remplacent pas des tests d'intégration réels des nouvelles routes.
-Si cette commande échoue à cause de la configuration ou de la base, conserver le
-message d'erreur complet pour diagnostic.
+Ressources : `formations`, `specialites`, `programmes`, `matieres`, `conditions-admission`, `prerequis`, `tarifs`.
 
-## Vérifier la base et démarrer l'API
-
-Depuis `backend` :
-
-```powershell
-npx prisma validate
-npx prisma generate
-```
-
-Vérifier que PostgreSQL est démarré et que `DATABASE_URL` dans le fichier `.env`
-du backend pointe vers la base utilisée par ce projet. Ne pas réinitialiser la base.
-Ne pas exécuter `prisma migrate reset`.
-
-Ensuite :
-
-```powershell
-npm run start:dev
-```
-
-L'API écoute sur le port défini par `PORT`, sinon sur `3000`.
-
-## Routes principales
-
-| Méthode | Route | Usage |
+| Opération | URL effective | Accès |
 |---|---|---|
-| GET | `/api/formations` | Catalogue public publié |
-| GET | `/api/formations/:id` | Détail public publié |
-| GET | `/api/specialites` | Spécialités liées aux formations publiées |
-| GET | `/api/programmes` | Programmes liés aux formations publiées |
-| GET | `/api/matieres` | Matières associées aux programmes publiés |
-| GET | `/api/conditions-admission` | Conditions publiées et valides |
-| GET | `/api/tarifs` | Tarifs publiés et valides |
-| GET | `/api/agent/catalogue` | Données officielles publiées et valides pour l'agent |
-| GET | `/api/gestion/:resource` | Liste de gestion, brouillons inclus |
-| GET | `/api/gestion/:resource/:id` | Détail de gestion |
-| POST | `/api/gestion/:resource` | Création |
-| PATCH | `/api/gestion/:resource/:id` | Modification |
-| DELETE | `/api/gestion/:resource/:id` | Suppression |
-| GET | `/api/programmes/:id/matieres` | Matières d'un programme publié |
-| POST | `/api/gestion/programmes/:id/matieres` | Associer une matière |
-| DELETE | `/api/gestion/programmes/:id/matieres/:matiereId` | Retirer l'association |
+| Catalogue public paginé | `GET /api/api/:resource` | Sans authentification ; seules les données publiques sont retournées. |
+| Détail public | `GET /api/api/:resource/:id` | Sans authentification ; détail public uniquement. |
+| Catalogue agent | `GET /api/api/agent/catalogue` | Sans authentification. |
+| Consultation de gestion | `GET /api/api/gestion/:resource[/:id]` | **Sans authentification/guard de rôle**, malgré le nom gestion. |
+| Création/modification/suppression | `POST/PATCH/DELETE /api/api/gestion/:resource...` | **Sans authentification/guard de rôle**. |
+| Matières d'un programme | `GET /api/api/programmes/:id/matieres` | Sans authentification. |
+| Associer/retirer une matière | `POST/DELETE /api/api/gestion/programmes/:id/matieres...` | **Sans authentification/guard de rôle**. |
 
-`resource` accepte : `formations`, `specialites`, `programmes`, `matieres`,
-`conditions-admission`, `prerequis`, `tarifs`.
+Les query params disponibles comprennent `page`, `limit`, `search`, `sortBy`, `order` et des filtres dépendants de la ressource. Les listes renvoient `{ data, pagination }`. L'API utilise le `ValidationPipe` global et des validations de ressource/identifiant.
 
-Exemples de vérification avec PowerShell (API démarrée) :
+## Risque d'autorisation
 
-```powershell
-Invoke-RestMethod http://localhost:3000/api/formations
-Invoke-RestMethod http://localhost:3000/api/agent/catalogue
-Invoke-RestMethod "http://localhost:3000/api/formations?page=1&limit=10"
-```
+Les routes `/api/api/gestion/...` ne possèdent pas les guards JWT/roles observés dans `catalogue.controller.ts`. Elles donnent accès aux brouillons/archives ou permettent des écritures. N'interprétez pas les routes publiques comme une gestion réservée à un rôle, et ne les exposez pas au-delà d'un environnement contrôlé.
 
-Les routes `/api/gestion/...` sont des routes de gestion non sécurisées dans l'état
-actuel du projet : ne pas les exposer sur Internet et ne pas les considérer comme
-réservées à un responsable tant qu'une authentification et des Guards d'autorisation
-n'ont pas été ajoutés.
+## Script HTTP existant — attention, modifie la base
 
-## Résultats de vérification dans l'environnement de préparation
+`test-complet-api.ps1` n'est pas un test en lecture seule. Il crée des enregistrements temporaires, les modifie, les supprime et écrit des rapports dans `backend/rapports-tests-api/`. Il prétend préserver les données préexistantes, mais utilise des écritures et doit être lancé uniquement contre une base de test jetable après vérification de sa cible.
 
-| Vérification | Résultat | Détail |
-|---|---|---|
-| Intégrité de l'archive complète | PASS | L'archive a été testée après mise à jour. |
-| Compilation NestJS | PASS | `node node_modules/@nestjs/cli/bin/nest.js build` termine sans erreur. |
-| Commande `npm run build` sous Linux | BLOCKED | Le shim `node_modules/.bin/nest` fourni dans l'archive n'a pas le droit d'exécution dans cet environnement Linux. La commande directe du CLI fonctionne. |
-| Tests Jest ciblés | BLOCKED | Jest reste bloqué en tentant de télécharger `@unrs/resolver-binding-linux-x64-gnu`; les tests n'ont donc pas été exécutés jusqu'au bout. |
-| Tests réels sur PostgreSQL | NON EXÉCUTÉS | Ils doivent être lancés dans l'environnement local avec la base du projet. |
-| Autorisations par rôle | NON VALIDABLE | Aucun mécanisme d'authentification opérationnel n'existe dans le backend fourni. |
+En outre, son URL de base historique assemble `/api` avec les chemins `/gestion/...`, ce qui ne correspond pas au chemin `/api/api/...` déduit des contrôleurs actuels. Le script n'est pas déclaré compatible tant que son URL n'a pas été revue et que les routes ne sont pas protégées.
 
-## Limites d'autorisation – importante
+## Interprétation des anciennes captures
 
-Le schéma Prisma fourni contient les rôles `CANDIDAT`, `RESPONSABLE`, `ADMIN` et la
-relation entre responsable et établissement, mais le backend fourni ne contient pas
-de mécanisme d'authentification opérationnel ni de Guards qui vérifient ces rôles.
-Il est donc impossible de confirmer une permission réelle ou l'isolation d'un
-responsable par établissement dans cette livraison. Aucun JWT ni fausse identité
-n'a été ajouté, conformément au périmètre demandé.
-
-Les tests Jest et les tests contre PostgreSQL doivent être exécutés dans
-l'environnement Windows du projet après `npm ci`. Aucun test non exécuté n'est
-présenté comme PASS.
+Les images `test_api/` montrent des requêtes Postman vers `/api/gestion/...` et des réponses ponctuelles. Elles ne garantissent ni le préfixe actuel ni l'état de l'API dans une autre branche ou un autre serveur. Leur date et leur commit d'origine ne sont pas identifiés par le dépôt.
