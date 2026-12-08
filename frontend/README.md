@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# Frontend SmartCampus AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Application React 19 avec TypeScript, React Router et Vite. Les styles sont configurés avec Tailwind CSS et PostCSS. L'application est en français ; elle comprend les espaces Visiteur, Candidat, Responsable et Admin.
 
-Currently, two official plugins are available:
+## Démarrage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Vite démarre normalement sur `http://localhost:5173`. Dans le mode de développement, son proxy `/api` pointe vers `VITE_BACKEND_URL` ou `http://localhost:3000`. Le client API utilise `VITE_API_BASE_URL` si elle est définie, sinon `/api`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Contrôles disponibles :
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run lint
+npx tsc --noEmit -p tsconfig.app.json
+npm run build
 ```
+
+## Appels actuellement utilisés
+
+- Auth : inscription Candidat, login, `/api/auth/me`.
+- Visiteur : session et conversations avec `x-visitor-token`.
+- Candidat : conversations avec JWT.
+- Responsable : établissement et formations via les données du profil authentifié.
+- Admin : établissements via `/api/test/database` et création d'un Responsable via `/api/auth/register/responsable`.
+- Catalogue public : les chemins passés au client sont préfixés par `/api`; le contrôleur actuel ajoute aussi `/api`, donc les URL effectives du catalogue ont `/api/api/...`.
+
+Les protections d'écran du Frontend ne remplacent jamais les permissions Backend. Les routes de gestion catalogue ne sont pas protégées par rôle côté Backend ; l'interface ne les active donc pas.
+
+## Limites d'intégration
+
+Les messages sont persistés par le Backend mais aucun appel du parcours actuel ne produit de réponse IA. La gestion documentaire, les démarches de préinscription/équivalence/rendez-vous, l'entretien et la gestion complète utilisateurs/établissements ne disposent pas des APIs correspondantes constatées. L'interface signale ces fonctions comme non disponibles sans simuler de résultat.
+
+Pour les URL, DTO, rôles et réponses, consulter [documentation_api.md](../documentation_api.md). Pour le lancement des services, consulter [Readme.md](../Readme.md).

@@ -2,6 +2,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
@@ -137,6 +138,14 @@ async registerResponsable(dto: RegisterResponsableDto) {
     throw new ConflictException("This email is already registered.");
   }
 
+  const etablissement = await this.prisma.etablissement.findUnique({
+    where: { id: dto.etablissementId },
+    select: { id: true },
+  });
+  if (!etablissement) {
+    throw new NotFoundException("Etablissement introuvable.");
+  }
+
   const passwordHash = await bcrypt.hash(dto.password, 12);
 
   const user = await this.prisma.user.create({
@@ -149,6 +158,7 @@ async registerResponsable(dto: RegisterResponsableDto) {
       role: "RESPONSABLE",
       responsable: {
         create: {
+          etablissement: { connect: { id: etablissement.id } },
           fonction: dto.fonction,
           service: dto.service,
         },
@@ -168,6 +178,55 @@ async registerResponsable(dto: RegisterResponsableDto) {
   return {
     message: "Responsible account created successfully.",
     user,
+  };
+}
+
+async getProfile(user: { id: number; email: string; role: "ADMIN" | "RESPONSABLE" | "CANDIDAT" }) {
+  if (user.role !== "RESPONSABLE") {
+    return {
+      message: "You are authenticated.",
+      user,
+    };
+  }
+
+  const responsable = await this.prisma.responsable.findUnique({
+    where: { userId: user.id },
+    select: {
+      id: true,
+      fonction: true,
+      service: true,
+      etablissement: {
+        select: {
+          id: true,
+          code: true,
+          nom: true,
+          description: true,
+          logoUrl: true,
+          formations: {
+            select: {
+              id: true,
+              nom: true,
+              niveau: true,
+              duree: true,
+            },
+            orderBy: { id: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  if (!responsable) {
+    throw new NotFoundException("Aucun profil Responsable n'est associé à cet utilisateur.");
+  }
+  if (!responsable.etablissement) {
+    throw new NotFoundException("L'établissement associé à ce Responsable est introuvable.");
+  }
+
+  return {
+    message: "You are authenticated.",
+    user,
+    responsable,
   };
 }
 

@@ -1,11 +1,14 @@
 
 import {
   IsEmail,
+  IsInt,
   IsOptional,
   IsString,
+  Min,
   MinLength,
   MaxLength,
 } from "class-validator";
+import { Type } from "class-transformer";
 
 export class RegisterResponsableDto {
   @IsEmail()
@@ -28,6 +31,11 @@ export class RegisterResponsableDto {
   @IsString()
   @MaxLength(30)
   telephone?: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  etablissementId: number;
 
   @IsOptional()
   @IsString()

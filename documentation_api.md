@@ -1,426 +1,164 @@
-# Conception des API et des règles d’accès
+# API SmartCampus AI — état réel du dépôt
 
-## 1. Architecture des API
+## 1. Portée et méthode de lecture
 
-La plateforme utilise deux services principaux :
+Ce document décrit les routes visibles dans les contrôleurs NestJS et FastAPI actuels. Les chemins ci-dessous sont déduits des décorateurs et du préfixe global configuré par `backend/src/main.ts`. Ils n'ont pas été confirmés par un appel HTTP dans un serveur démarré.
 
-- **NestJS – Backend métier :** responsable de l’authentification, de la gestion des utilisateurs, des candidats, des conversations, de l’historique et des documents.
-- **FastAPI – Service IA :** responsable du traitement des messages, de l’orchestration de l’agent, du RAG, de la recherche documentaire et de la génération des réponses.
+NestJS applique le préfixe global `/api`. Les routes du contrôleur catalogue et d'un contrôleur historique Conversations déclarent aussi un préfixe `api` : leur URL effective commence donc par `/api/api`. Les URL ne doivent pas être simplifiées en `/api/...` sans changement du code.
 
-Le frontend communique principalement avec NestJS. NestJS communique avec FastAPI lorsqu'un traitement IA est nécessaire.
+Le pipe NestJS global transforme les entrées, rejette les propriétés inconnues et valide les DTO. Sauf `POST /api/auth/login`, les POST utilisent le statut NestJS par défaut `201`; GET/PATCH/DELETE retournent normalement `200` si la méthode réussit. Les exceptions listées ci-dessous viennent du code ; les erreurs non spécialisées ne sont pas décrites comme un format JSON garanti.
 
-### Répartition des responsabilités
+## 2. Authentification et comptes
 
-| Fonctionnalité | Service responsable |
-|---|---|
-| Authentification et autorisation | NestJS |
-| Gestion des candidats et profils | NestJS |
-| Gestion des conversations et historique | NestJS |
-| Gestion des documents officiels | NestJS |
-| Extraction et indexation des documents | FastAPI |
-| Recherche vectorielle (RAG) | FastAPI |
-| Traitement des messages par l'agent IA | FastAPI |
-| Exécution des actions métier confirmées | NestJS |
+### `POST /api/auth/register/candidat`
 
----
+- **Contrôleur :** `AuthController.registerCandidat`.
+- **Accès :** public ; inscription autonome Candidat.
+- **Corps :** `{ "email": string, "password": string, "nom": string, "prenom": string, "telephone"?: string }`.
+- **En-tête facultatif :** `x-visitor-token` pour tenter de rattacher les conversations de cette session au compte créé.
+- **Réponse :** `{ message, user, transferredConversations }`; l'utilisateur retourné ne contient pas `passwordHash`.
+- **Erreurs :** `400` validation DTO ; `409` si l'e-mail est déjà utilisé ; `401` si le token visiteur fourni est invalide, expiré ou déjà converti.
+- **État :** implémentée dans le code ; exécution avec une base réelle non vérifiée dans le cadre de cette documentation.
 
-## 2. Gestion des utilisateurs et des candidats
+### `POST /api/auth/login`
 
-### 2.1 Authentification
+- **Contrôleur :** `AuthController.login`.
+- **Accès :** public.
+- **Corps :** `{ "email": string, "password": string }`.
+- **En-tête facultatif :** `x-visitor-token`; le rattachement de conversation ne concerne que le rôle Candidat.
+- **Réponse :** `200` avec `{ message, access_token, user, transferredConversations }`.
+- **Erreurs :** `400` validation ; `401` identifiants invalides.
+- **État :** implémentée.
 
-| Méthode | Endpoint | Description | Accès |
+### `GET /api/auth/me`
+
+- **Contrôleur :** `AuthController.getProfile`.
+- **Accès :** `Authorization: Bearer <JWT>` requis ; tout rôle existant.
+- **Paramètres/corps :** aucun.
+- **Réponse :** `{ message, user }` pour Admin et Candidat. Pour Responsable, la réponse inclut aussi `responsable` avec le profil, l'établissement et les formations retournées par la requête Prisma.
+- **Erreurs :** `401` token absent/invalide/expiré ou utilisateur supprimé ; `404` profil Responsable ou établissement associé introuvable.
+- **État :** implémentée.
+
+### `POST /api/auth/register/responsable`
+
+- **Contrôleur :** `AuthController.registerResponsable`.
+- **Accès :** `Authorization: Bearer <JWT>` et rôle `ADMIN` obligatoires.
+- **Corps :** `{ "email": string, "password": string, "nom": string, "prenom": string, "telephone"?: string, "etablissementId": integer, "fonction"?: string, "service"?: string }`.
+- **Réponse :** `201` avec `{ message, user }` ; `passwordHash` n'est pas sélectionné.
+- **Erreurs :** `401` sans JWT valide ; `403` si le rôle n'est pas ADMIN ; `400` validation ; `404` établissement absent ; `409` e-mail déjà utilisé.
+- **État :** implémentée ; l'affectation requiert un établissement existant.
+
+### `GET /api/auth/admin-test` et `GET /api/auth/candidat-test`
+
+- **Contrôleur :** `AuthController`.
+- **Accès :** JWT obligatoire ; respectivement rôle `ADMIN` et `CANDIDAT`.
+- **Réponse :** message de succès et identité authentifiée.
+- **Erreurs :** `401` authentification invalide ; `403` rôle incorrect.
+- **État :** routes de vérification implémentées, pas des fonctions métier.
+
+### `GET /api/test/database`
+
+- **Contrôleur :** `AppController.testDatabase`.
+- **Accès :** JWT et rôle `ADMIN` obligatoires.
+- **Réponse :** tableau des établissements triés par code ; chaque entrée sélectionne `id`, `code`, `nom` et les formations `id`, `nom`, `niveau`, `duree`.
+- **Erreurs :** `401` authentification manquante/invalide ; `403` mauvais rôle.
+- **État :** implémentée dans le code ; elle ne fournit pas de CRUD des établissements.
+
+### Routes non présentes
+
+`POST /api/auth/logout` n'existe pas dans le Backend ; le Frontend efface localement la session. Les routes `/api/candidates/me`, `/api/candidates/:id` et `/api/candidates` ne sont pas présentes. Les données académiques du schéma ne prouvent pas qu'une API de profil académique existe.
+
+## 3. Visiteur — session et conversations
+
+Les routes `VisitorController` utilisent l'en-tête `x-visitor-token`, vérifié par `VisitorAuthGuard` sur les opérations après création de session. Ce token n'est pas un JWT.
+
+| Méthode et URL exacte | Accès et corps | Réponse/code principal | État |
 |---|---|---|---|
-| POST | `/api/auth/register` | Créer un compte candidat | Visiteur |
-| POST | `/api/auth/login` | Authentifier un utilisateur | Public |
-| POST | `/api/auth/logout` | Déconnecter l'utilisateur | Utilisateur authentifié |
-| GET | `/api/auth/me` | Récupérer les informations de l'utilisateur connecté | Utilisateur authentifié |
+| `POST /api/visitor/session` | Public ; aucun corps requis | `201` : `visitorToken`, `expiresAt` | Implémentée |
+| `GET /api/visitor/test` | `x-visitor-token` requis | `200` : état et session visiteur | Route de vérification |
+| `POST /api/visitor/conversations` | Token visiteur | `201` : conversation créée | Implémentée |
+| `GET /api/visitor/conversations` | Token visiteur | `200` : conversations de la session avec compteur calculé des messages | Implémentée |
+| `GET /api/visitor/conversations/:id` | Token visiteur ; `id` entier | `200` : conversation et messages | Implémentée ; mauvaise propriété/introuvable : `404` |
+| `POST /api/visitor/conversations/:id/messages` | Token visiteur ; corps `{ "contenu": string }` | `201` : message `USER` persistant | Implémentée ; session incorrecte : `401`; conversation étrangère/introuvable : `404`; corps invalide : `400` |
 
-**Exemple : création d'un compte**
+L'envoi visiteur n'appelle pas le service FastAPI et ne crée pas de réponse `ASSISTANT`. Les sessions sont créées pour une durée définie dans le service ; le garde renouvelle l'activité lorsque le token est utilisé.
 
-Requête :
-```json
-{
-  "firstName": "Ahmed",
-  "lastName": "Ben Ali",
-  "email": "ahmed@example.com",
-  "password": "********"
-}
-```
+## 4. Candidat — conversations
 
-Réponse `201 Created` :
-```json
-{
-  "id": "user_123",
-  "firstName": "Ahmed",
-  "lastName": "Ben Ali",
-  "email": "ahmed@example.com",
-  "role": "CANDIDATE"
-}
-```
+Le contrôleur `onversations.controller.ts` (nom de fichier actuel) déclare `@Controller("conversations")`. Ces routes ont donc le préfixe `/api/conversations`.
 
-### 2.2 Gestion du profil candidat
-
-| Méthode | Endpoint | Description | Accès |
+| Méthode et URL | Accès | Corps/réponse | Erreurs/état |
 |---|---|---|---|
-| GET | `/api/candidates/me` | Consulter son profil | Candidat |
-| PATCH | `/api/candidates/me` | Modifier son profil | Candidat |
-| GET | `/api/candidates/:id` | Consulter le profil d'un candidat | Responsable NAU |
-| GET | `/api/candidates` | Consulter la liste des candidats | Responsable NAU |
+| `POST /api/conversations` | JWT et rôle CANDIDAT | Pas de corps requis ; `201` conversation liée à l'utilisateur authentifié | `401` JWT invalide ; `403` mauvais rôle |
+| `GET /api/conversations` | JWT et rôle CANDIDAT | `200` liste personnelle, dates, titre et compte Prisma des messages | `401`/`403`; implémentée |
+| `GET /api/conversations/:id` | JWT et rôle CANDIDAT | `200` conversation personnelle et messages triés chronologiquement | `404` si non trouvée ou autre propriétaire ; implémentée |
+| `POST /api/conversations/:id/messages` | JWT, rôle CANDIDAT et propriété de conversation | Corps `{ "content"?: string, "contenu"?: string }`; l'un des champs doit fournir du texte non vide et ≤ 5000 caractères. `201` message `USER`. | `400` message invalide/trop long ; `404` conversation non possédée/introuvable ; `401`/`403`; implémentée sans réponse IA |
 
-**Exemple : mise à jour du profil**
+Le Backend ne propose pas ici de `GET /api/conversations/:id/messages` séparé ni de `DELETE /api/conversations/:id`. Les messages sont inclus dans la réponse de consultation détaillée.
 
-Requête :
-```json
-{
-  "educationLevel": "Baccalaureat",
-  "interests": ["Informatique", "Mathematiques"],
-  "preferredFields": ["Génie logiciel", "Data Science"],
-  "academicResults": {
-    "average": 15.5
-  }
-}
-```
+### Contrôleur historique à préfixe doublé
 
-Réponse `200 OK` :
-```json
-{
-  "id": "candidate_123",
-  "educationLevel": "Baccalaureat",
-  "interests": ["Informatique", "Mathematiques"],
-  "preferredFields": ["Génie logiciel", "Data Science"],
-  "academicResults": {
-    "average": 15.5
-  },
-  "updatedAt": "2026-11-17T10:30:00Z"
-}
-```
+`conversations.controller.ts` déclare `@Controller("api/conversations")` et est aussi monté par le préfixe global `/api`. Il expose par conséquent :
 
-Le profil est progressivement enrichi à partir des informations fournies par le candidat et des informations extraites par l'agent. Les modifications importantes proposées par l'agent doivent être confirmées par le candidat avant leur enregistrement.
+- `POST /api/api/conversations` : création d'une session/conversation visiteur et retour du `sessionToken` ;
+- `POST /api/api/conversations/:conversationId/messages` : corps compatible avec `content`, en-tête `x-session-token` ;
+- `GET /api/api/conversations/:conversationId/messages` : en-tête `x-session-token`.
 
----
+Ce contrôleur historique n'a pas `JwtAuthGuard` ou `VisitorAuthGuard` au niveau du contrôleur. Le service vérifie le token pour les opérations de messages, mais le contrat coexiste avec le flux `/api/visitor/...` et n'est pas équivalent. Il est documenté comme présent, sans le qualifier de route sécurisée par rôle.
 
-## 3. Gestion des conversations
+## 5. Catalogue académique
 
-La plateforme permet aux visiteurs de discuter avec l'agent sans créer immédiatement un compte. Lorsqu'ils créent un compte, leur historique peut être associé à leur nouveau compte.
+`CatalogueController` est défini sous `@Controller('api')`; avec le préfixe global, les routes commencent par **`/api/api`**. Ressources admises : `formations`, `specialites`, `programmes`, `matieres`, `conditions-admission`, `prerequis`, `tarifs`.
 
-### 3.1 API de gestion des conversations
+### Routes exposées
 
-| Méthode | Endpoint | Description | Accès |
+| Méthode et URL effective | Authentification/rôle | Paramètres et corps | Réponse/état |
 |---|---|---|---|
-| POST | `/api/conversations` | Créer une conversation | Visiteur / Candidat |
-| GET | `/api/conversations` | Lister ses conversations | Candidat |
-| GET | `/api/conversations/:id` | Consulter une conversation | Propriétaire |
-| DELETE | `/api/conversations/:id` | Supprimer une conversation | Propriétaire |
-| POST | `/api/conversations/:id/messages` | Envoyer un message à l'agent | Propriétaire |
-| GET | `/api/conversations/:id/messages` | Consulter les messages | Propriétaire |
+| `GET /api/api/agent/catalogue` | Aucune garde | Aucun paramètre | Données catalogue pour l'agent ; implémentée |
+| `GET /api/api/:resource` | Aucune garde | Query `page`, `limit`, `search`, `sortBy`, `order` et filtres disponibles selon ressource (`etablissementId`, `formationId`, `specialiteId`, `programmeId`, `niveau`, `statut`) | `{ data, pagination }`; ressources publiques filtrées sur publication/validité ; implémentée |
+| `GET /api/api/:resource/:id` | Aucune garde | `resource`, `id` entier | Détail publié uniquement ; `404` si absent/non publié ; implémentée |
+| `GET /api/api/programmes/:id/matieres` | Aucune garde | `id` entier | Matières liées aux programmes publics ; implémentée |
+| `GET /api/api/gestion/:resource` | **Aucune authentification ni garde rôle** | Même famille de query, y compris brouillons/archives selon ressource | `{ data, pagination }`; implémentée, non sécurisée par rôle |
+| `GET /api/api/gestion/:resource/:id` | **Aucune authentification ni garde rôle** | `resource`, `id` entier | Détail de gestion ; implémentée, non sécurisée par rôle |
+| `POST /api/api/gestion/:resource` | **Aucune authentification ni garde rôle** | DTO catalogue, champs autorisés dépendent de la ressource | `201` nouvel enregistrement ; implémentée, non sécurisée par rôle |
+| `PATCH /api/api/gestion/:resource/:id` | **Aucune authentification ni garde rôle** | DTO catalogue partiel | `200` enregistrement modifié ; implémentée, non sécurisée par rôle |
+| `DELETE /api/api/gestion/:resource/:id` | **Aucune authentification ni garde rôle** | `resource`, `id` entier | `200` résultat de suppression ; implémentée, non sécurisée par rôle |
+| `POST /api/api/gestion/programmes/:id/matieres` | **Aucune authentification ni garde rôle** | `{ "matiereId": integer, "semestre"?: integer, "coefficient"?: number }` | `201` association ; implémentée, non sécurisée par rôle |
+| `DELETE /api/api/gestion/programmes/:id/matieres/:matiereId` | **Aucune authentification ni garde rôle** | IDs entiers | `200` ; implémentée, non sécurisée par rôle |
 
-### 3.2 Création d'une conversation
+Le DTO valide les entiers, statuts, valeurs numériques, dates et champs déclarés. `ValidationPipe` rejette les propriétés inconnues. Erreurs courantes : `400` validation ou ressource inconnue, `404` enregistrement absent, `409` unicité Prisma ; les contraintes relationnelles peuvent être converties en `400`. Les réponses et statuts doivent être confirmés par des tests sur l'API si un contrat d'intégration strict est requis.
 
-Requête :
-```json
-{
-  "language": "fr",
-  "channel": "text"
-}
-```
+**Sécurité :** les routes `gestion` permettent actuellement les opérations de gestion sans authentification ni rôle ADMIN/RESPONSABLE. Le Frontend qui les masque ne constitue pas une protection. Ne pas exposer ces endpoints à des réseaux non fiables.
 
-Réponse `201 Created` :
-```json
-{
-  "conversationId": "conv_123",
-  "status": "ACTIVE",
-  "createdAt": "2026-11-17T10:30:00Z"
-}
-```
+## 6. Service FastAPI
 
-Pour les visiteurs, le backend utilise une session anonyme identifiée par un jeton de session sécurisé.
-
-### 3.3 Envoi d'un message
-
-Requête :
-```json
-{
-  "content": "Je souhaite connaître les formations disponibles en informatique.",
-  "language": "fr"
-}
-```
-
-NestJS récupère le contexte nécessaire (profil candidat, historique pertinent), puis transmet la requête au service FastAPI.
-
-FastAPI traite le message à travers l'agent IA et retourne une réponse structurée.
-
-Réponse `200 OK` :
-```json
-{
-  "messageId": "msg_456",
-  "conversationId": "conv_123",
-  "content": "Plusieurs formations en informatique sont disponibles...",
-  "intent": "COMPARE_PROGRAMS",
-  "sources": [
-    {
-      "documentId": "doc_001",
-      "title": "Guide des formations",
-      "page": 12
-    }
-  ],
-  "proposedActions": [],
-  "requiresConfirmation": false,
-  "createdAt": "2026-11-17T10:31:00Z"
-}
-```
-
-### 3.4 Confirmation d'une action proposée par l'agent
-
-Certaines actions nécessitent une confirmation explicite du candidat avant leur exécution.
-
-| Méthode | Endpoint | Description | Accès |
+| Méthode et URL | Authentification | Résultat | État |
 |---|---|---|---|
-| POST | `/api/actions/:id/confirm` | Confirmer une action proposée | Candidat concerné |
-| POST | `/api/actions/:id/reject` | Refuser une action proposée | Candidat concerné |
+| `GET /` | Aucune | Message de service en fonctionnement | Présente |
+| `GET /api/v1/health` | Aucune | Statut de santé FastAPI | Présente |
+| `GET /api/v1/test` | Aucune | Message de test | Présente |
 
-Exemple de réponse de l'agent :
-```json
-{
-  "content": "Voulez-vous confirmer votre demande de préinscription ?",
-  "proposedActions": [
-    {
-      "id": "action_123",
-      "type": "SUBMIT_PRE_REGISTRATION",
-      "status": "PENDING_CONFIRMATION"
-    }
-  ],
-  "requiresConfirmation": true
-}
-```
+Les routes `/internal/agent/process`, `/internal/documents/index`, `/internal/documents/:id/index` et `/internal/rag/search` décrites dans les spécifications ne sont pas présentes dans `ai-service/app`. Aucun endpoint de génération LLM ou de recherche RAG n'a été vérifié.
 
-L'exécution effective de l'action est ensuite prise en charge par NestJS après vérification de l'identité, des droits et de la confirmation.
+## 7. Fonctionnalités prévues mais non disponibles dans les API actuelles
 
----
+Les modèles Prisma ou documents de conception ne prouvent pas l'existence d'API. Les éléments suivants sont mentionnés dans le backlog ou la documentation, mais aucune route correspondante n'a été trouvée dans les contrôleurs inspectés :
 
-## 4. Gestion des documents officiels
+- création, consultation, modification et suppression de documents, versions, fichiers et état d'indexation ;
+- extraction, découpage, embeddings, recherche vectorielle, réponse IA avec sources et dialogue multi-tours ;
+- actions métier avec confirmation ou refus ;
+- consultation/modification du profil académique Candidat et listes/profils candidats ;
+- préinscriptions, équivalences, rendez-vous et entretiens ;
+- liste/gestion des utilisateurs et création/modification/suppression d'établissements ;
+- logout côté Backend.
 
-Le Responsable NAU peut ajouter, modifier, consulter et supprimer les documents officiels utilisés par le système RAG.
+**Statut à utiliser :** « Prévue dans le backlog, non implémentée dans les API constatées. » Un déploiement ou une autre branche peut avoir évolué ; vérifier le code ciblé avant de conclure pour un environnement externe.
 
-Les documents acceptés sont les fichiers PDF et DOCX.
+## 8. Sécurité, tests et limites
 
-### 4.1 API de gestion documentaire
-
-| Méthode | Endpoint | Description | Accès |
-|---|---|---|---|
-| POST | `/api/documents` | Ajouter un document | Responsable NAU |
-| GET | `/api/documents` | Lister les documents | Responsable NAU |
-| GET | `/api/documents/:id` | Consulter les informations d'un document | Responsable NAU |
-| PATCH | `/api/documents/:id` | Modifier les métadonnées | Responsable NAU |
-| DELETE | `/api/documents/:id` | Supprimer un document | Responsable NAU |
-| POST | `/api/documents/:id/reindex` | Relancer l'indexation | Responsable NAU |
-
-### 4.2 Ajout d'un document
-
-Requête `multipart/form-data` :
-
-- `file` : fichier PDF ou DOCX.
-- `title` : titre du document.
-- `establishment` : IIT ou ISB.
-- `category` : admissions, formations, frais, etc.
-- `year` : année de validité.
-
-Réponse `202 Accepted` :
-```json
-{
-  "documentId": "doc_001",
-  "title": "Guide des admissions 2026",
-  "status": "PROCESSING",
-  "message": "Le document a été reçu et son indexation est en cours."
-}
-```
-
-L'indexation est effectuée par FastAPI selon les étapes suivantes :
-
-1. Extraction du texte.
-2. Découpage en chunks.
-3. Génération des embeddings.
-4. Enregistrement des vecteurs et métadonnées dans PostgreSQL avec pgvector.
-5. Passage du document au statut `INDEXED` après validation de l'indexation.
-
-### 4.3 Consultation de l'état d'indexation
-
-Réponse `200 OK` :
-```json
-{
-  "documentId": "doc_001",
-  "status": "INDEXED",
-  "indexedChunks": 45,
-  "updatedAt": "2026-11-17T10:45:00Z"
-}
-```
-
-Les statuts possibles sont :
-
-- `PROCESSING` : indexation en cours.
-- `INDEXED` : document disponible pour la recherche.
-- `FAILED` : erreur lors de l'indexation.
-- `INACTIVE` : document désactivé ou non valide.
-
-La suppression ou la modification d'un document doit également mettre à jour les chunks et embeddings associés afin d'éviter de retourner des informations obsolètes.
-
----
-
-## 5. Communication interne entre NestJS et FastAPI
-
-Ces API ne sont pas destinées à être directement appelées par le frontend. Elles servent à la communication entre les deux services.
-
-| Méthode | Endpoint FastAPI | Description |
-|---|---|---|
-| POST | `/internal/agent/process` | Traiter un message avec l'agent |
-| POST | `/internal/documents/index` | Déclencher l'indexation d'un document |
-| DELETE | `/internal/documents/:id/index` | Supprimer les données vectorielles d'un document |
-| POST | `/internal/rag/search` | Effectuer une recherche documentaire |
-
-**Exemple : traitement d'un message**
-
-Requête envoyée par NestJS :
-```json
-{
-  "conversationId": "conv_123",
-  "message": "Quelles sont les formations en informatique ?",
-  "language": "fr",
-  "candidateContext": {
-    "educationLevel": "Baccalaureat",
-    "interests": ["Informatique"]
-  },
-  "conversationHistory": []
-}
-```
-
-Réponse de FastAPI :
-```json
-{
-  "response": "Voici les formations correspondant à votre demande...",
-  "intent": "SEARCH_PROGRAMS",
-  "sources": [],
-  "profileUpdates": [],
-  "proposedActions": [],
-  "requiresConfirmation": false
-}
-```
-
-NestJS reste responsable de la validation des modifications métier et de leur persistance.
-
----
-
-## 6. Règles d'accès selon le type d'utilisateur
-
-Trois catégories d'utilisateurs sont considérées :
-
-- **Visiteur :** utilisateur non authentifié pouvant découvrir la plateforme et discuter avec l'agent.
-- **Candidat :** utilisateur authentifié pouvant gérer son profil et ses conversations.
-- **Responsable NAU :** utilisateur disposant de droits administratifs sur les candidats et les documents.
-
-### Matrice des autorisations
-
-| Fonctionnalité | Visiteur | Candidat | Responsable NAU |
-|---|:---:|:---:|:---:|
-| Consulter les informations publiques | ✓ | ✓ | ✓ |
-| Discuter avec l'agent | ✓ | ✓ | ✓ |
-| Créer un compte | ✓ | — | — |
-| Consulter son profil | — | ✓ | — |
-| Modifier son profil | — | ✓ | — |
-| Consulter ses conversations | Session courante | ✓ | — |
-| Supprimer ses conversations | Session courante | ✓ | — |
-| Consulter le profil d'un candidat | — | — | ✓ |
-| Consulter la liste des candidats | — | — | ✓ |
-| Ajouter un document officiel | — | — | ✓ |
-| Modifier un document officiel | — | — | ✓ |
-| Supprimer un document officiel | — | — | ✓ |
-| Consulter l'état d'indexation | — | — | ✓ |
-
-**Règles complémentaires :**
-
-1. Un candidat ne peut consulter et modifier que son propre profil.
-2. Un candidat ne peut accéder qu'à ses propres conversations et actions.
-3. Un visiteur ne peut accéder qu'à sa session anonyme.
-4. Un visiteur ne peut pas consulter les profils ou les conversations d'autres utilisateurs.
-5. Seul le Responsable NAU peut gérer les documents officiels.
-6. Les endpoints internes de FastAPI ne sont accessibles qu'aux services autorisés.
-7. Les décisions officielles d'admission restent sous la responsabilité humaine.
-
----
-
-## 7. Gestion des erreurs
-
-Toutes les API doivent retourner des codes HTTP cohérents et des messages d'erreur structurés.
-
-### Codes HTTP principaux
-
-| Code | Signification | Exemple |
-|---|---|---|
-| 200 | OK | Consultation ou modification réussie |
-| 201 | Created | Création d'un compte ou d'une conversation |
-| 202 | Accepted | Document accepté pour indexation |
-| 400 | Bad Request | Données invalides |
-| 401 | Unauthorized | Utilisateur non authentifié |
-| 403 | Forbidden | Utilisateur sans autorisation |
-| 404 | Not Found | Ressource inexistante |
-| 409 | Conflict | Ressource déjà existante ou conflit de version |
-| 413 | Payload Too Large | Fichier trop volumineux |
-| 415 | Unsupported Media Type | Format de document non accepté |
-| 422 | Unprocessable Entity | Données syntaxiquement valides mais non conformes aux règles métier |
-| 429 | Too Many Requests | Trop de requêtes |
-| 500 | Internal Server Error | Erreur interne |
-| 503 | Service Unavailable | Service IA temporairement indisponible |
-
-### Format standard d'une réponse d'erreur
-
-```json
-{
-  "statusCode": 403,
-  "error": "FORBIDDEN",
-  "message": "Vous n'avez pas les droits nécessaires pour effectuer cette action.",
-  "timestamp": "2026-11-17T10:30:00Z",
-  "path": "/api/documents"
-}
-```
-
-Les messages d'erreur ne doivent pas exposer les informations sensibles, les détails internes de la base de données ou les secrets techniques.
-
-### Gestion des erreurs entre NestJS et FastAPI
-
-Si le service IA est indisponible :
-
-- NestJS ne doit pas perdre le message envoyé par le candidat.
-- Le message peut être conservé avec un statut `PROCESSING` ou `FAILED`.
-- Une réponse adaptée doit informer le candidat que le service est temporairement indisponible.
-- Une nouvelle tentative peut être effectuée sans créer de doublons.
-
-Pour l'indexation documentaire, un échec doit être enregistré et signalé au Responsable NAU. Un document ne doit pas être considéré comme disponible pour le RAG tant que son indexation n'est pas terminée avec succès.
-
----
-
-## 8. Mesures de sécurité
-
-Les règles suivantes doivent être appliquées à l'ensemble des API :
-
-- Utilisation de JWT pour authentifier les utilisateurs.
-- Contrôle des rôles et permissions côté NestJS (RBAC).
-- Vérification de la propriété des ressources pour chaque conversation et profil.
-- Validation des données reçues (DTO et validation des fichiers).
-- Limitation de la taille et des formats des documents téléversés.
-- Communication sécurisée entre NestJS et FastAPI.
-- Protection des endpoints internes par authentification interservices.
-- Journalisation des opérations administratives sensibles.
-- Protection contre les accès directs non autorisés aux ressources.
-
-**Principe fondamental :** le frontend ne décide jamais des autorisations. Toutes les permissions sont vérifiées côté backend, même si l'interface masque certaines fonctionnalités.
-
----
-
-## 9. Synthèse
-
-La conception proposée repose sur une séparation claire des responsabilités :
-
-- NestJS expose les API métier et contrôle les autorisations.
-- FastAPI fournit les fonctionnalités d'intelligence artificielle et de recherche documentaire.
-- PostgreSQL conserve les données métier et les informations nécessaires à l'historique.
-- pgvector conserve les embeddings et les métadonnées des documents indexés.
-
-Cette organisation permet de maintenir une architecture évolutive, sécurisée et cohérente avec les fonctionnalités de la plateforme SmartCampus AI.
+- Les permissions JWT/roles présentes sont appliquées côté serveur pour les routes Auth, conversations Candidat et diagnostic Admin.
+- La session Visiteur utilise un token dédié en en-tête `x-visitor-token`.
+- Les routes de gestion catalogue ne sont pas protégées : c'est un risque connu et non corrigé par cette documentation.
+- Les erreurs `401`, `403` ou `500` lors d'un appel ne suffisent pas à conclure qu'une route n'existe pas ; l'existence est ici établie par les contrôleurs.
+- Les tests et captures historiques ne démontrent pas à eux seuls la disponibilité d'une API dans un environnement courant.
+- Voir `backend/src/auth`, `backend/src/visitor`, `backend/src/conversations` et `backend/src/catalogue` pour les DTO et implémentations.

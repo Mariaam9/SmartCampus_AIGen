@@ -1,0 +1,38 @@
+[
+  {
+    "formation": "Licence en Systèmes Électriques Intelligents & Énergies Renouvelables",
+    "source": "plan_études_iit.zip / licenceSSEIER",
+    "contenu": "Principaux modules :\n\nSciences fondamentales\n\nMathématiques\nPhysique appliquée\nÉlectrotechnique\nÉlectronique de puissance\nÉnergie et réseaux électriques\n\nRéseaux électriques\nSmart Grids\nProduction d’énergie électrique\nDistribution et qualité de l’énergie\nÉnergies renouvelables\n\nÉnergie solaire photovoltaïque\nÉnergie éolienne\nStockage de l’énergie\nGestion énergétique\nAutomatisation et numérique\n\nAutomatique\nAutomates programmables industriels (API/PLC)\nSupervision industrielle (SCADA)\nInternet des Objets (IoT)\nIntelligence Artificielle appliquée à l’énergie\nProfessionnalisation\n\nProjets tutorés\nTravaux pratiques en laboratoire\nStage en entreprise\nProjet de fin d’études (PFE)",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  },
+  {
+    "formation": "Licence en Mécatronique & Systèmes Intelligents",
+    "source": "plan_études_iit.zip / licenceMecatronique",
+    "contenu": "Principaux modules :\n\nFondamentaux scientifiques\n\nMathématiques\nPhysique\nÉlectronique analogique et numérique\nCircuits électriques\nMatériaux pour l’ingénieur\nInformatique & Intelligence Artificielle\n\nAlgorithmique et programmation Python\nProgrammation orientée objet\nIntelligence Artificielle\nVision industrielle et traitement d’images\nMécatronique & Robotique\n\nIntroduction à la robotique\nRobotique mobile et drones\nCinématique et dynamique des robots\nSystèmes mécatroniques\nAutomatisation & Systèmes embarqués\n\nMicrocontrôleurs\nArchitecture et programmation embarquée\nSystèmes temps réel\nIoT industriel & Edge Computing\nAutomatique et régulation\nCommande numérique\nIndustrie 4.0\n\nFabrication additive (Impression 3D)\nSimulation industrielle\nMaintenance prédictive 4.0\nCybersécurité des systèmes industriels\nProfessionnalisation\n\nDéveloppement personnel et professionnel\nEntrepreneuriat et innovation\nStages en entreprise\nProjet de Fin d’Études (PFE)",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  },
+  {
+    "formation": "Licence en Réseaux et Cybersécurité",
+    "source": "plan_études_iit.zip / licenceCyberSecurite",
+    "contenu": "Principaux modules :\n\nRéseaux informatiques\nAdministration systèmes\nSécurité informatique\nAudit des réseaux\nSécurité des données\nCyber Sécurité\nSécurité des réseaux\nVirtualisation & Cloud\nDevSecOps\nSécurité IoT\nArchitectures modernes de l’IA",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  },
+  {
+    "formation": "Licence en Systèmes Embarqués & IoT",
+    "source": "plan_études_iit.zip / licenceSE_IOT",
+    "contenu": "Principaux modules :\n\nÉlectronique numérique\nTraitement du signal\nRéseaux industriels\nArchitecture IoT\nSystèmes embarqués\nSystèmes Temps Réel (RTOS)\nSystème sur Puce (SoC)\nRéseaux sans fil\nSécurité IoT\nVirtualisation & Cloud\nBig Data\nArchitectures modernes de l’IA",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  },
+  {
+    "formation": "Licence en Big Data et Analyse de Données",
+    "source": "plan_études_iit.zip / licenceBigData",
+    "contenu": "Principaux modules :\n\nAlgorithmique & Programmation\nPython\nBases de données\nData Engineering\nData Mining\nMachine Learning\nDeep Learning\nComputer Vision\nBig Data Technologies\nBusiness Intelligence\nVirtualisation & Cloud\nMLOps\nArchitectures modernes de l’IA",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  },
+  {
+    "formation": "Licence en Génie Logiciel et Système d’Information",
+    "source": "plan_études_iit.zip / licenceGenieLogiciel",
+    "contenu": "Principaux modules :\n\nProgrammation Orientée Objet\nGénie Logiciel\nDéveloppement Web\nDéveloppement Mobile\nBases de données\nTests logiciels\nServices Réseaux\nBig Data\nBusiness Intelligence\nVirtualisation & Cloud\nDevOps\nDéveloppement d’applications intelligentes",
+    "statut": "Liste fournie par Mariem ; confirmer la source officielle et la validité ; pas de semestre, crédit ou coefficient attribué"
+  }
+]
