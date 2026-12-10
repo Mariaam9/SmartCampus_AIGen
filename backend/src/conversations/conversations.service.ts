@@ -650,6 +650,7 @@ export class ConversationsService
         conversationId,
         role: "ASSISTANT",
         contenu: aiResult.response,
+        sources: aiResult.sources,
       },
     });
 
@@ -667,6 +668,7 @@ export class ConversationsService
       userMessage,
       assistantMessage,
       model: aiResult.model,
+      status: aiResult.status,
     };
   }
 

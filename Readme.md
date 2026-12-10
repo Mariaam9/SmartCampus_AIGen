@@ -337,3 +337,4 @@ Les réponses conversationnelles sont fonctionnelles. L'intégration complète d
 - [Documentation Backend](backend/README.md)
 - [Documentation Frontend](frontend/README.md)
 - [Catalogue universitaire](infrastructure/catalogue/README.md)
+- [SA-51 — Lancer et tester la recherche RAG](docs/guides/RAG_SA-51.md)

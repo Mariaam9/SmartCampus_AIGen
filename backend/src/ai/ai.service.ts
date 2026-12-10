@@ -24,6 +24,18 @@ export interface AiChatRequest {
 export interface AiChatResponse {
   response: string;
   model: string;
+  status: "answered" | "insufficient_evidence";
+  sources: {
+    document_id: number;
+    version_id: number;
+    document_version: number;
+    chunk_index: number;
+    title: string;
+    page: number | null;
+    establishment: string | null;
+    excerpt: string;
+    score: number;
+  }[];
 }
 
 @Injectable()
@@ -120,6 +132,8 @@ export class AiService {
     return {
       response: data.response.trim(),
       model: data.model,
+      status: data.status,
+      sources: data.sources ?? [],
     };
   }
 

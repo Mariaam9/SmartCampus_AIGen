@@ -193,6 +193,7 @@ async createMessage(
       conversationId,
       role: MessageRole.ASSISTANT,
       contenu: aiResult.response,
+      sources: aiResult.sources,
     },
   });
 
@@ -211,6 +212,7 @@ async createMessage(
     userMessage,
     assistantMessage,
     model: aiResult.model,
+    status: aiResult.status,
   };
 }
 
