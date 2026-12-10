@@ -1,4 +1,4 @@
-﻿
+
 import math
 from typing import Any
 
@@ -215,6 +215,7 @@ def fail_document_processing(
 def search_similar_chunks(
     query_embedding: list[float],
     top_k: int = 5,
+    min_similarity: float = -1.0,
 ) -> list[dict[str, Any]]:
     """Search published, successfully processed document chunks."""
 
@@ -241,12 +242,16 @@ def search_similar_chunks(
     if not 1 <= top_k <= 50:
         raise ValueError("top_k must be between 1 and 50.")
 
+    if not -1 <= min_similarity <= 1:
+        raise ValueError("min_similarity must be between -1 and 1.")
+
     # Convert the Python list into a pgvector-compatible object.
     query_vector = Vector(
         [float(value) for value in query_embedding]
     )
 
     search_query = """
+        WITH eligible AS (
         SELECT
             dc.id AS chunk_id,
             dc.contenu AS content,
@@ -265,6 +270,9 @@ def search_similar_chunks(
             d."formationId" AS formation_id,
 
             f.nom AS formation_name,
+            e.code AS establishment,
+            lower(btrim(regexp_replace(dc.contenu, '[[:space:]]+', ' ', 'g')))
+                AS normalized_content,
 
             1 - (dc.embedding <=> %s) AS similarity
 
@@ -279,17 +287,27 @@ def search_similar_chunks(
         LEFT JOIN formations f
             ON f.id = d."formationId"
 
+        LEFT JOIN etablissements e
+            ON e.id = d."etablissementId"
+
         JOIN LATERAL (
-            SELECT td.statut
+            SELECT td.statut, td."typeOperation"
             FROM traitements_documents td
             WHERE td."documentVersionId" = dv.id
             ORDER BY td."createdAt" DESC, td.id DESC
             LIMIT 1
         ) latest_processing
             ON latest_processing.statut = 'TERMINE'
+            AND latest_processing."typeOperation" <> 'SUPPRESSION'
 
         WHERE
             dc.embedding IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1
+                FROM document_versions newer
+                WHERE newer."documentId" = dv."documentId"
+                    AND newer.version > dv.version
+            )
             AND d.statut = 'ACTIF'
             AND d."statutPublication" = 'PUBLIE'
             AND (
@@ -297,7 +315,17 @@ def search_similar_chunks(
                 OR f.statut = 'PUBLIE'
             )
 
-        ORDER BY dc.embedding <=> %s
+        ), unique_passages AS (
+            SELECT DISTINCT ON (normalized_content) *
+            FROM eligible
+            WHERE similarity BETWEEN %s AND 1 AND normalized_content <> ''
+            ORDER BY normalized_content, similarity DESC, chunk_id
+        )
+        SELECT chunk_id, content, chunk_index, metadata, version_id, document_version,
+               filename, document_id, document_name, document_type, document_description,
+               etablissement_id, formation_id, formation_name, establishment, similarity
+        FROM unique_passages
+        ORDER BY similarity DESC, chunk_id
         LIMIT %s;
     """
 
@@ -307,7 +335,7 @@ def search_similar_chunks(
                 search_query,
                 (
                     query_vector,
-                    query_vector,
+                    min_similarity,
                     top_k,
                 ),
             )

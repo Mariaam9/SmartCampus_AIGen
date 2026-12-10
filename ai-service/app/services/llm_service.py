@@ -22,7 +22,9 @@ class LLMService:
         self.base_url = settings.OLLAMA_BASE_URL.rstrip("/")
         self.model = settings.OLLAMA_MODEL
 
-    async def generate_response(self, messages: list[dict]) -> str:
+    async def generate_response(
+        self, messages: list[dict], *, output_schema: dict | None = None
+    ) -> str:
 
         payload = {
             "model": self.model,
@@ -34,6 +36,10 @@ class LLMService:
                 "num_predict": settings.LLM_MAX_TOKENS,
             },
         }
+
+        if output_schema is not None:
+            payload["format"] = output_schema
+            payload["options"]["temperature"] = 0
 
         try:
             async with httpx.AsyncClient(
@@ -80,7 +86,7 @@ class LLMService:
                 "The LLM response timed out."
             ) from exc
 
-        except httpx.ConnectError as exc:
+        except httpx.RequestError as exc:
             raise LLMConnectionError(
                 "Cannot connect to Ollama."
             ) from exc

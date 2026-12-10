@@ -1,4 +1,4 @@
-﻿# SmartCampus AI - Python Dependencies
+# SmartCampus AI - Python Dependencies
 # Python 3.12
 
 # AI Service
@@ -25,3 +25,4 @@ huggingface-hub==0.36.2
 # LLM communication
 httpx
 pydantic-settings
+python-dotenv

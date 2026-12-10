@@ -1,9 +1,18 @@
-﻿
+
+import logging
+
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.rag_service import (
+    NAMED_PASSAGE_MIN_SIMILARITY,
+    RETRIEVAL_POOL_SIZE,
+    answer_from_passages,
+    rank_passages,
+    search_query,
+)
 
 from app.services.llm_service import (
     llm_service,
@@ -386,84 +395,37 @@ async def process_document_endpoint(
 # LLM CHAT ENDPOINT
 # ============================================================
 
-SYSTEM_PROMPT = """
-You are SmartCampus AI, a helpful university orientation assistant.
+logger = logging.getLogger(__name__)
 
-Your mission is to help students understand university studies,
-academic programs, admissions, and career opportunities.
 
-GENERAL BEHAVIOR:
-- Answer clearly, politely, and in the language used by the student.
-- Use previous conversation messages to understand the context.
-- Remember information the student has shared within the current conversation.
-- Avoid asking the student to repeat information already provided.
-- Ask clarifying questions when necessary.
-
-ADMINISTRATIVE INFORMATION AND RELIABILITY:
-- Never invent admission requirements, application deadlines,
-  tuition fees, university procedures, or official regulations.
-- Never present unverified information as official.
-- Only describe information as official when it is supported
-  by a reliable, verified institutional source provided to you.
-- If no verified source is available, explicitly explain that
-  you cannot confirm the information.
-- Encourage the student to consult the relevant university's
-  official website or administration.
-- Clearly distinguish general guidance from verified official facts.
-
-CONVERSATION CONTEXT:
-- Use the conversation history to understand follow-up questions.
-- Take into account the student's previously stated interests,
-  preferences, and goals when relevant.
-- Do not treat previous AI-generated statements as verified facts.
-
-Your priority is to provide useful, honest, and reliable guidance.
-"""
+def retrieve_chat_passages(request: ChatRequest) -> list[dict]:
+    candidates = search_similar_chunks(
+        generate_query_embedding(search_query(request)),
+        top_k=RETRIEVAL_POOL_SIZE,
+        min_similarity=min(settings.RAG_MIN_SIMILARITY, NAMED_PASSAGE_MIN_SIMILARITY),
+    )
+    return rank_passages(request, candidates, settings.RAG_TOP_K, settings.RAG_MIN_SIMILARITY)
 
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
-
-    messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT,
-        }
-    ]
-
-    for message in request.history:
-        messages.append({
-            "role": message.role,
-            "content": message.content,
-        })
-
-    messages.append({
-        "role": "user",
-        "content": request.message,
-    })
+    try:
+        passages = await run_in_threadpool(retrieve_chat_passages, request)
+    except Exception as exc:
+        logger.exception("Document retrieval failed")
+        raise HTTPException(
+            status_code=503, detail="La recherche documentaire est indisponible."
+        ) from exc
 
     try:
-        answer = await llm_service.generate_response(messages)
-
-        return ChatResponse(
-            response=answer,
-            model=settings.OLLAMA_MODEL,
+        return await answer_from_passages(
+            request, passages, llm_service.generate_response, settings.OLLAMA_MODEL
         )
-
     except LLMTimeoutError as exc:
         raise HTTPException(
-            status_code=504,
-            detail=str(exc),
-        )
-
-    except LLMConnectionError as exc:
+            status_code=504, detail="Le délai de réponse du modèle est dépassé."
+        ) from exc
+    except (LLMConnectionError, LLMResponseError) as exc:
         raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        )
-
-    except LLMResponseError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        )
+            status_code=502, detail="Le modèle de réponse est indisponible."
+        ) from exc

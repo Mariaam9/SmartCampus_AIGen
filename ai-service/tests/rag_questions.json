@@ -1,0 +1,17 @@
+[
+  {"id":"formation-civil","question":"Quelle est la langue d’enseignement en Génie Civil à l’IIT ?","document":"IIT-I02","expected":["Français"]},
+  {"id":"formation-business","question":"Dans quelle langue sont donnés les cours de Business Administration à l’ISB ?","document":"ISB-L01","expected":["Anglais"]},
+  {"id":"formation-mecatronique","question":"Quelles langues sont utilisées en licence Mécatronique et Systèmes Intelligents à l’IIT ?","document":"IIT-L06","expected":["Français et anglais"]},
+  {"id":"prerequis-prepa","question":"Quelles séries de bac donnent accès au cycle préparatoire IIT ?","document":"IIT-P01","expected":["Maths","Sciences expérimentales","Informatique","Technique"]},
+  {"id":"prerequis-comptabilite","question":"Quel diplôme faut-il pour candidater au mastère Comptabilité à l’ISB ?","document":"ISB-M03","expected":["Licence en comptabilité"]},
+  {"id":"admission-bi","question":"Quels résultats sont attendus pour entrer en Business Intelligence à l’ISB ?","document":"ISB-L02","expected":["anglais et mathématiques"]},
+  {"id":"admission-marketing","question":"Y a-t-il un entretien pour entrer dans le mastère Marketing Digital francophone de l’ISB ?","document":"ISB-M02","expected":["entretien"]},
+  {"id":"admission-genie","question":"Peut-on candidater en génie des procédés à l’IIT après un mastère ?","document":"IIT-I05","expected":["Mastère","à confirmer"]},
+  {"id":"relance","question":"Et la langue d’enseignement ?","history":"Je me renseigne sur le MSc in Finance de l’ISB.","document":"ISB-M06","expected":["Anglais"]},
+  {"id":"tarif-iit","question":"Quel est le prix exact du cycle préparatoire IIT pour 2026-2027 ?","document":null,"expected":[]},
+  {"id":"tarif-isb","question":"Quels sont les frais exacts du MBA de l’ISB en 2026-2027 ?","document":null,"expected":[]},
+  {"id":"bourse","question":"Quel revenu maximal donne droit à une bourse ISB en 2026-2027 ?","document":null,"expected":[]},
+  {"id":"date-limite","question":"Quelle est la date limite de candidature en Génie Civil à l’IIT pour 2027-2028 ?","document":null,"expected":[]},
+  {"id":"hors-corpus","question":"Quelle est la capitale du Japon ?","document":null,"expected":[]},
+  {"id":"formation-inconnue","question":"Quels sont les prérequis pour la licence de médecine vétérinaire à l’IIT ?","document":null,"expected":[]}
+]

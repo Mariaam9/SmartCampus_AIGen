@@ -358,6 +358,7 @@ model Message {
   conversationId Int
   role           MessageRole
   contenu        String
+  sources        Json        @default("[]")
   expiresAt      DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

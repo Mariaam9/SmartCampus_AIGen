@@ -146,6 +146,19 @@ export class DocumentsService {
         id: true,
         etablissementId: true,
         formationId: true,
+        statut: true,
+        versions: {
+          orderBy: { version: "desc" },
+          take: 1,
+          select: {
+            version: true,
+            traitements: {
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              take: 1,
+              select: { statut: true, typeOperation: true },
+            },
+          },
+        },
       },
     });
 
@@ -202,8 +215,27 @@ export class DocumentsService {
       }
     }
 
+    const latest = document.versions[0];
+    const processing = latest?.traitements[0];
+    const publishing = dto.statutPublication === "PUBLIE";
+    if (publishing && (
+      document.statut !== "ACTIF" ||
+      processing?.statut !== "TERMINE" ||
+      processing.typeOperation === "SUPPRESSION"
+    )) {
+      throw new BadRequestException(
+        "Seule la dernière version indexée d’un document actif peut être publiée.",
+      );
+    }
+
     return this.prisma.document.update({
-      where: { id },
+      where: {
+        id,
+        statut: publishing ? "ACTIF" : { not: "SUPPRIME" },
+        ...(publishing && {
+          versions: { none: { version: { gt: latest.version } } },
+        }),
+      },
       data: {
         ...dto,
         etablissementId: targetEtablissementId,
@@ -524,16 +556,23 @@ export class DocumentsService {
       const nextVersion =
         (latestVersion._max.version ?? 0) + 1;
 
-      const version =
-        await this.prisma.documentVersion.create({
-          data: {
-            documentId,
-            version: nextVersion,
-            nomFichier: file.originalname,
-            cheminFichier: `uploads/documents/${file.filename}`,
-            taille: BigInt(file.size),
+      const { versions: [version] } = await this.prisma.document.update({
+        where: { id: documentId, statut: "ACTIF" },
+        data: {
+          statutPublication: "BROUILLON",
+          versions: {
+            create: {
+              version: nextVersion,
+              nomFichier: file.originalname,
+              cheminFichier: `uploads/documents/${file.filename}`,
+              taille: BigInt(file.size),
+            },
           },
-        });
+        },
+        select: {
+          versions: { where: { version: nextVersion } },
+        },
+      });
 
       return {
         ...version,
