@@ -1,5 +1,102 @@
 # Recherche documentaire et fiabilité des réponses
 
+## Lancer la branche SA-51 avec Docker
+
+Depuis la racine du dépôt, dans Ubuntu WSL ou un terminal Linux, récupérer la branche une première fois. Si elle existe déjà en local, utiliser `git switch feature/SA-51-recherche-documentaire-rag`.
+
+```bash
+git fetch origin
+git switch --track origin/feature/SA-51-recherche-documentaire-rag
+```
+
+Pour une installation neuve, suivre la configuration et le premier lancement du [README principal](../../Readme.md#6-premier-lancement). Pour une installation existante, conserver les fichiers `backend/.env` et `infrastructure/.env`, les identifiants PostgreSQL et les volumes. Exécuter depuis `infrastructure` les commandes suivantes pour utiliser la nouvelle migration et les nouveaux services. Si le compte possède déjà l’accès à Docker, les commandes peuvent être exécutées sans `sudo`.
+
+```bash
+cd infrastructure
+sudo docker compose up -d --wait postgres
+sudo docker compose exec -T postgres sh -c \
+  'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dx vector"'
+sudo docker compose build backend ai-service
+sudo docker compose run --rm --no-deps backend ./node_modules/.bin/prisma migrate deploy
+sudo docker compose up -d --no-deps backend ai-service
+sudo docker compose ps
+curl -fsS http://127.0.0.1:8000/api/v1/health
+```
+
+`\dx vector` doit afficher une version de l’extension. Si elle manque, l’activer avec la commande ci-dessous, puis reprendre à la migration. La migration ajoute `messages.sources`. Sur une base existante, le seed global et les commandes de réinitialisation sont à éviter.
+
+```bash
+sudo docker compose exec -T postgres sh -c \
+  'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS vector;"'
+```
+
+Si Ollama est déjà disponible, conserver `SMARTCAMPUS_OLLAMA_URL` avec l’adresse accessible depuis le conteneur FastAPI. Pour Ollama dans le même projet Docker, définir `SMARTCAMPUS_OLLAMA_URL=http://ollama:11434` dans `infrastructure/.env`, puis lancer les commandes suivantes.
+
+```bash
+sudo docker compose --profile ollama-docker up -d ollama
+sudo docker compose --profile ollama-docker exec ollama ollama pull qwen3:1.7b
+sudo docker compose up -d --no-deps ai-service
+```
+
+Vérifier la connexion au modèle depuis FastAPI. La liste doit contenir `qwen3:1.7b`.
+
+```bash
+sudo docker compose exec -T ai-service python -c \
+  'import os, urllib.request; print(urllib.request.urlopen(os.environ["OLLAMA_BASE_URL"] + "/api/tags", timeout=5).read().decode())'
+```
+
+Si le frontend est arrêté, le démarrer avec `sudo docker compose up -d frontend`. Le chat est accessible depuis [SmartCampus](http://localhost:5173). Un compte Candidat peut être créé via l'inscription. L’import documentaire exige un compte Responsable.
+
+## Test du chat avec une fiche publiée
+
+Depuis `infrastructure`, indiquer le chemin absolu de l’archive fournie par Omar. Sous WSL, un fichier enregistré sur Windows est accessible via `/mnt/c/`.
+
+```bash
+read -rp 'Chemin absolu de SmartCampus_RAG.zip : ' RAG_ZIP
+test -f "$RAG_ZIP" &&
+sudo docker compose run --rm --no-deps -T \
+  -v "$RAG_ZIP:/tmp/SmartCampus_RAG.zip:ro" \
+  -v "$PWD:/export" \
+  --user "$(id -u):$(id -g)" \
+  ai-service python -m app.scripts.evaluate_rag /tmp/SmartCampus_RAG.zip \
+  --prepare-dir /export/fiches-rag
+```
+
+La commande produit 25 fiches à relire. Le répertoire `fiches-rag` doit être neuf. Pour le test de bout en bout, une seule fiche suffit. Si `IIT-I02 Génie Civil` est déjà indexée et publiée sur l’installation, passer directement aux questions afin d’éviter un doublon.
+
+Après relecture de la fiche, utiliser le champ `access_token` obtenu par `POST /api/auth/login` avec un compte Responsable. Garder le jeton privé et utiliser le même terminal pour l’import et la publication.
+
+```bash
+read -rsp 'Jeton Responsable : ' TOKEN; echo
+FICHE=$(find ./fiches-rag -maxdepth 1 -name 'IIT-I02*.md' -print -quit)
+curl -fsS -X POST http://127.0.0.1:3000/api/documents/upload_files \
+  -H "Authorization: Bearer $TOKEN" \
+  -F 'type=Fiche formation' \
+  -F "files=@$FICHE;type=text/markdown"
+```
+
+La réponse doit indiquer `SUCCESS` pour la fiche et son traitement. Relever `results[0].document.id`, puis publier la fiche.
+
+```bash
+read -rp 'Identifiant du document importé : ' DOC_ID
+curl -fsS -X PATCH "http://127.0.0.1:3000/api/documents/$DOC_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json; charset=utf-8' \
+  -d '{"nom":"IIT-I02 Génie Civil","statutPublication":"PUBLIE"}'
+unset TOKEN
+```
+
+Après confirmation de `statutPublication: PUBLIE`, ouvrir le chat et vérifier les résultats suivants.
+
+| Question | Résultat attendu |
+| --- | --- |
+| Quelle est la langue d’enseignement en Génie Civil à l’IIT ? | Français, avec la fiche IIT-I02 Génie Civil en source. |
+| Et quelles matières y sont enseignées ? | Dans la même conversation, matières du Génie Civil et même fiche citée. |
+| Quelle est la langue d’enseignement en Génie Civil à l’IIT et quelles sont les matières principales ? | Réponse couvrant les deux rubriques avec deux extraits. |
+| Quel est le prix exact du cycle préparatoire IIT pour 2026-2027 ? | Information insuffisante, avec une liste de sources vide. |
+
+Cliquer sur la source pour lire l’extrait, puis rouvrir la conversation et vérifier que la référence apparaît toujours.
+
 ## Parcours candidat
 
 NestJS transmet le message et l’historique de la conversation à `POST /api/v1/chat` sur FastAPI. Le même parcours est utilisé pour les candidats connectés et les visiteurs. NestJS conserve les sources dans `assistantMessage.sources`, y compris lors de la relecture de la conversation.
@@ -72,10 +169,12 @@ python -m app.scripts.evaluate_rag "$env:USERPROFILE/Downloads/SmartCampus_RAG.z
 Depuis `infrastructure` dans Ubuntu WSL, le service Docker existant fournit aussi les dépendances du benchmark. Les montages en lecture seule chargent la version de travail du code et le corpus. La commande utilise le modèle configuré pour FastAPI et n’écrit aucune fiche dans PostgreSQL.
 
 ```bash
+read -rp 'Chemin absolu de SmartCampus_RAG.zip : ' RAG_ZIP
+test -f "$RAG_ZIP" &&
 sudo docker compose run --rm --no-deps -T \
   -v "$PWD/../ai-service/app:/app/app:ro" \
   -v "$PWD/../ai-service/tests:/app/tests:ro" \
-  -v "/mnt/c/Users/Ahlem Dabbous/Downloads/SmartCampus_RAG.zip:/tmp/SmartCampus_RAG.zip:ro" \
+  -v "$RAG_ZIP:/tmp/SmartCampus_RAG.zip:ro" \
   ai-service python -m app.scripts.evaluate_rag /tmp/SmartCampus_RAG.zip --with-llm
 ```
 
