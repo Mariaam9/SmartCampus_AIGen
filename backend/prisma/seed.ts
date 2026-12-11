@@ -7573,39 +7573,33 @@ async function seedResponsables(
     },
   ];
 
-  // Le même mot de passe de démonstration pour les trois comptes.
-  const passwordHash = await bcrypt.hash("Demo@2026!", 10);
-
+  // Les secrets initiaux sont propres à chaque installation et établissement.
+  // Aucun mot de passe ou rôle existant n'est remplacé par le seed.
   for (const data of responsables) {
     const etablissement = etablissements[data.code];
-
     if (!etablissement) {
-      throw new Error(
-        `Établissement introuvable pour le responsable ${data.email}`,
-      );
+      throw new Error(`Établissement introuvable : ${data.code}`);
     }
-
-    // Recherche du compte par email.
-    let user = await prisma.user.findUnique({
+    const existing = await prisma.user.findUnique({
       where: { email: data.email },
+      include: { responsable: true },
     });
-
-    if (user) {
-      // Mise à jour, y compris du mot de passe.
-      // Cela garantit que le mot de passe reste Demo@2026!
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          passwordHash,
-          nom: "Responsable_NAU",
-          prenom: data.prenom,
-          role: "RESPONSABLE",
-          telephone: null,
-        },
-      });
-    } else {
-      // Création du compte s'il n'existe pas.
-      user = await prisma.user.create({
+    if (existing) {
+      if (existing.role !== "RESPONSABLE" ||
+          existing.responsable?.etablissementId !== etablissement.id) {
+        throw new Error(`Compte existant incompatible : ${data.email}. Vérification manuelle nécessaire.`);
+      }
+      console.log(`ℹ️ Responsable ${data.email} déjà associé à ${data.code}. Aucun changement.`);
+      continue;
+    }
+    const key = `RESPONSABLE_${data.code}_PASSWORD`;
+    const password = process.env[key];
+    if (!password || password.length < 12) {
+      throw new Error(`Variable ${key} manquante ou invalide.`);
+    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
         data: {
           email: data.email,
           passwordHash,
@@ -7614,61 +7608,18 @@ async function seedResponsables(
           role: "RESPONSABLE",
         },
       });
-    }
-
-    // Association du responsable à son établissement.
-    await prisma.responsable.upsert({
-      where: { userId: user.id },
-      update: {
-        etablissementId: etablissement.id,
-        fonction: data.fonction,
-        service: data.service,
-      },
-      create: {
-        userId: user.id,
-        etablissementId: etablissement.id,
-        fonction: data.fonction,
-        service: data.service,
-      },
+      await tx.responsable.create({
+        data: {
+          userId: user.id,
+          etablissementId: etablissement.id,
+          fonction: data.fonction,
+          service: data.service,
+        },
+      });
     });
-
-    console.log(
-      `✅ Responsable ${data.email} associé à ${data.code}.`,
-    );
+    console.log(`✅ Responsable ${data.email} associé à ${data.code}.`);
   }
 }
-
-// =========================================================
-// NETTOYAGE DES ANCIENS COMPTES DE DÉMONSTRATION
-// =========================================================
-
-async function deleteOldDemoAccounts() {
-  const anciensEmails = [
-    // Anciens comptes Responsable_NAU avec domaine de test.
-    "responsable.nau.iit@smartcampus.test",
-    "responsable.nau.isa@smartcampus.test",
-    "responsable.nau.isb@smartcampus.test",
-
-    // Anciens comptes de démonstration.
-    "responsable.campus@smartcampus.test",
-    "responsable.isb@smartcampus.test",
-    "responsable.campus@gmail.com",
-    "responsable.isb@gmail.com",
-  ];
-
-  const result = await prisma.user.deleteMany({
-    where: {
-      email: {
-        in: anciensEmails,
-      },
-    },
-  });
-
-  console.log(
-    `🧹 ${result.count} ancien(s) compte(s) de démonstration supprimé(s).`,
-  );
-}
-
 
 // =========================================================
 // ADMIN INITIAL
@@ -7790,6 +7741,22 @@ async function main() {
     return;
   }
 
+  // Valider les identifiants avant toute écriture du peuplement initial.
+  for (const key of ["ADMIN_EMAIL", "ADMIN_NOM", "ADMIN_PRENOM"]) {
+    if (!process.env[key]?.trim()) throw new Error(`Variable ${key} manquante.`);
+  }
+  const passwordKeys = ["ADMIN_PASSWORD", "RESPONSABLE_IIT_PASSWORD", "RESPONSABLE_ISA_PASSWORD", "RESPONSABLE_ISB_PASSWORD"];
+  const passwords = passwordKeys.map((key) => {
+    const value = process.env[key];
+    if (!value || value.length < 12 || Buffer.byteLength(value, "utf8") > 72) {
+      throw new Error(`Variable ${key} manquante ou invalide (12 caractères minimum, 72 octets maximum).`);
+    }
+    return value;
+  });
+  if (new Set(passwords).size !== passwords.length) {
+    throw new Error("Les mots de passe initiaux doivent être distincts.");
+  }
+
   // -------------------------------------------------------
   // 1. Migration des anciens établissements fictifs
   // -------------------------------------------------------
@@ -7842,16 +7809,9 @@ async function main() {
 
   await seedResponsables(etablissements);
 
-  // -------------------------------------------------------
-  // 5. Suppression des anciens comptes fictifs
-
-
   // 5. Création du compte ADMIN initial
-await seedAdmin();
-  // -------------------------------------------------------
-
-  await deleteOldDemoAccounts();
-
+  await seedAdmin();
+  // Aucun compte historique supprimé automatiquement.
 
 
   console.log("🎉 Peuplement officiel de la base terminé !");
