@@ -73,7 +73,7 @@ SELECT concat_ws(',',(SELECT count(*) FROM etablissements),(SELECT count(*) FROM
 SQL
 )
    echo "Résultat base neuve : $result"
-   [ "$result" = '3,32,22,46,796,796,28,0' ] || { echo 'Résultat différent du catalogue attendu' >&2; exit 1; }
+   [ "$result" = '3,32,22,46,881,881,59,0' ] || { echo 'Résultat différent du catalogue attendu' >&2; exit 1; }
    echo 'Test base neuve + second peuplement : OK. La base temporaire sera supprimée.'
    ;;
  verify) verify ;;

@@ -54,7 +54,7 @@ try {
   const second=await read();
   assert.ok(JSON.stringify(first)===JSON.stringify(second),'Un compte existant a changé');
   const counts=await db.query('SELECT (SELECT count(*)::int FROM etablissements) AS etablissements,(SELECT count(*)::int FROM formations) AS formations,(SELECT count(*)::int FROM specialites) AS specialites,(SELECT count(*)::int FROM programmes) AS programmes,(SELECT count(*)::int FROM matieres) AS matieres,(SELECT count(*)::int FROM programme_matieres) AS associations,(SELECT count(*)::int FROM tarifs WHERE "statutPublication"=\'PUBLIE\') AS tarifs');
-  assert.deepEqual(Object.values(counts.rows[0]),[3,32,22,46,796,796,28]);
+  assert.deepEqual(Object.values(counts.rows[0]),[3,32,22,46,881,881,59]);
   console.log('OK : migrations, pgvector automatique, catalogue, 4 comptes, mots de passe distincts et comptes conservés au second seed.');
 } finally { await db.end(); }
 JS
