@@ -29,7 +29,7 @@ type FormationSeed = {
         code: string;
         nom: string;
         credits?: number | null;
-        semestre?: number;
+        semestre?: number | null;
         coefficient?: number | null;
         description?: string;
       }[];
@@ -5075,7 +5075,7 @@ const catalogue: Record<string, FormationSeed[]> = {
   "ISA": [
     {
       "nom": "Architecture",
-      "description": "Cursus Architecture de l'International School of Architecture (ISA), département architecture de l'IIT. Deux cycles (2 puis 4 ans), diplôme national d’architecte. Contact : hager.bejaoui@iit.ens.tn. Source : https://iit.tn/architecture-2/. Plan détaillé et validité : À vérifier.",
+      "description": "Cursus Architecture de l'International School of Architecture (ISA), département architecture de l'IIT. Deux cycles (2 puis 4 ans), diplôme national d’architecte. Contact : hager.bejaoui@iit.ens.tn. Source : https://iit.tn/architecture-2/. Plan d'études des années 1 à 5 : classeur fourni « Plan d'études architecture.xlsx » ; année 6 et validité du plan : à confirmer.",
       "niveau": "Architecture",
       "duree": "6 ans",
       "admission": "Préinscription et entretien, puis dépôt auprès de la scolarité : copie CIN ou passeport, diplôme du bac, relevé de notes du bac, trois enveloppes, trois photos et règlement intérieur signé. Source : https://iit.tn/architecture-2/. Calendrier et admission en année supérieure : À vérifier.",
@@ -5087,27 +5087,717 @@ const catalogue: Record<string, FormationSeed[]> = {
             {
               "nom": "1ère année",
               "annee": 1,
-              "description": " Plan détaillé : À vérifier auprès de la direction des études."
+              "description": "Plan fourni : Plan d’études architecture.xlsx, onglet 1ère année. 15 modules listés, options comprises. Validité à confirmer. Total source : 60 crédits, 884 h présentiel. Ratio VH/Cr en erreur #REF! (non importé).",
+              "matieres": [
+                {
+                  "code": "ISA-ARCH-A1-01",
+                  "nom": "Atelier d'architecture 1",
+                  "credits": 14,
+                  "semestre": null,
+                  "coefficient": 14,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe : 18. Période source : A. Volume horaire présentiel : 260 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 4. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-02",
+                  "nom": "Dessin Technique",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe : 18. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 6. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-03",
+                  "nom": "Design & creation",
+                  "credits": 2,
+                  "semestre": 2,
+                  "coefficient": 2,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe : 16. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 7. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-04",
+                  "nom": "Arts Plastiques - Volume & Couleur",
+                  "credits": 5,
+                  "semestre": null,
+                  "coefficient": 5,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe : 16. Période source : A. Volume horaire présentiel : 78 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 8. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-05",
+                  "nom": "Arts Plastiques - Dessin & Techniques de rendu",
+                  "credits": 5,
+                  "semestre": null,
+                  "coefficient": 5,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe : 16. Période source : A. Volume horaire présentiel : 78 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 9. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-06",
+                  "nom": "Perspective & Géométrie descriptive 1",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe : 16. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 10. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-07",
+                  "nom": "Mathématiques",
+                  "credits": 2,
+                  "semestre": 2,
+                  "coefficient": 2,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 9. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 11. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-08",
+                  "nom": "Physique du bâtiment",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 9. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 12. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-09",
+                  "nom": "Construction générale 1",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 9. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 13. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-10",
+                  "nom": "Anglais de communication",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM 4: Communication. Coefficient du groupe : 6. Période source : A. Volume horaire présentiel : 39 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 14. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-11",
+                  "nom": "Français de communication",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM 4: Communication. Coefficient du groupe : 6. Période source : A. Volume horaire présentiel : 39 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 15. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-12",
+                  "nom": "Histoire de l'art et de l'architecture 1",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 11. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 16. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-13",
+                  "nom": "Théorie de l'architecture 1",
+                  "credits": 3,
+                  "semestre": 1,
+                  "coefficient": 3,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 11. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 17. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-14",
+                  "nom": "Environnement naturel et bâti",
+                  "credits": 3,
+                  "semestre": 2,
+                  "coefficient": 3,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 11. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 18. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A1-15",
+                  "nom": "Initiation au paysage et au design urbain",
+                  "credits": 2,
+                  "semestre": 1,
+                  "coefficient": 2,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 11. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 1ère année, ligne 19. Code interne."
+                }
+              ]
             },
             {
               "nom": "2ème année",
               "annee": 2,
-              "description": " Plan détaillé : À vérifier auprès de la direction des études."
+              "description": "Plan fourni : Plan d’études architecture.xlsx, onglet 2ème année. 15 modules listés, options comprises. Validité à confirmer. Total source : 60 crédits, 884 h présentiel. Ratio VH/Cr en erreur #REF! (non importé).",
+              "matieres": [
+                {
+                  "code": "ISA-ARCH-A2-01",
+                  "nom": "Atelier d'architecture 2",
+                  "credits": 14,
+                  "semestre": null,
+                  "coefficient": 14,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe : 14. Période source : A. Volume horaire présentiel : 260 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 4. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-02",
+                  "nom": "Expression plastique",
+                  "credits": 6,
+                  "semestre": null,
+                  "coefficient": 6,
+                  "description": "Groupe : GM2: Techniques de Représentation. Coefficient du groupe : 14. Période source : A. Volume horaire présentiel : 104 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 6. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-03",
+                  "nom": "DAO",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM2: Techniques de Représentation. Coefficient du groupe : 14. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 7. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-04",
+                  "nom": "Perspective & Géometrie descriptive 2",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM2: Techniques de Représentation. Coefficient du groupe : 14. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 8. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-05",
+                  "nom": "RDM",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 12. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 9. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-06",
+                  "nom": "Construction générale 2",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 12. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 10. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-07",
+                  "nom": "Matériaux",
+                  "credits": 2,
+                  "semestre": 3,
+                  "coefficient": 2,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 12. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 11. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-08",
+                  "nom": "Typologie des structures",
+                  "credits": 2,
+                  "semestre": 4,
+                  "coefficient": 2,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe : 12. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 12. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-09",
+                  "nom": "Anglais de communication 2",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM 4: Communication. Coefficient du groupe : 4. Période source : A. Volume horaire présentiel : 39 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 13. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-10",
+                  "nom": "Français de communication 2",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM 4: Communication. Coefficient du groupe : 4. Période source : A. Volume horaire présentiel : 39 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 14. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-11",
+                  "nom": "Histoire de l'art et de l'architecture 2",
+                  "credits": 4,
+                  "semestre": null,
+                  "coefficient": 4,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 10. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 15. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-12",
+                  "nom": "Théorie de l'architecture 2",
+                  "credits": 2,
+                  "semestre": 3,
+                  "coefficient": 2,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 10. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 16. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-13",
+                  "nom": "Initiation à l'anthropologie at aux sciences sociales",
+                  "credits": 2,
+                  "semestre": 4,
+                  "coefficient": 2,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 10. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 17. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-14",
+                  "nom": "Climatologie et approches durables",
+                  "credits": 2,
+                  "semestre": 4,
+                  "coefficient": 2,
+                  "description": "Groupe : GM5: Sciences humaines et environnementales. Coefficient du groupe : 10. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 18. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A2-15",
+                  "nom": "Voyage d'étude 1",
+                  "credits": 6,
+                  "semestre": 4,
+                  "coefficient": 6,
+                  "description": "Groupe : GM6: Voyage d'étude. Coefficient du groupe : 6. Période source : S2. Volume horaire présentiel : 52 h. Semaines indiquées : 13. Source : Plan d’études architecture.xlsx, onglet 2ème année, ligne 19. Code interne."
+                }
+              ]
             },
             {
               "nom": "3ème année",
               "annee": 3,
-              "description": " Plan détaillé : À vérifier auprès de la direction des études."
+              "description": "Plan fourni : Plan d’études architecture.xlsx, onglet 3ème année. 17 modules listés, options comprises. Validité à confirmer. Total source : 819 h présentiel ; crédits absents et coefficients #REF!.",
+              "matieres": [
+                {
+                  "code": "ISA-ARCH-A3-01",
+                  "nom": "Atelier d'architecture 3",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 208 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 4. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-02",
+                  "nom": "Expression plastique",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 5. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-03",
+                  "nom": "DAO- Initiation à la méthodologie BIM",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 78 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 6. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-04",
+                  "nom": "Photographie",
+                  "credits": null,
+                  "semestre": 6,
+                  "coefficient": null,
+                  "description": "Groupe : GM2: Techniques de représentation. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 7. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-05",
+                  "nom": "Technologie de construction",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 8. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-06",
+                  "nom": "Systèmes d'énergie durables",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 9. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-07",
+                  "nom": "VRD",
+                  "credits": null,
+                  "semestre": 5,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 10. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-08",
+                  "nom": "Sols et fondations",
+                  "credits": null,
+                  "semestre": 6,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 11. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-09",
+                  "nom": "Détails d'architecture",
+                  "credits": null,
+                  "semestre": 5,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 12. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-10",
+                  "nom": "Histoire de l'art et de l'architecture  3",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM4:  Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 13. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-11",
+                  "nom": "Histoire et théorie de l'urbanisme",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM4:  Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 14. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-12",
+                  "nom": "Urbanisme et développement économique",
+                  "credits": null,
+                  "semestre": 5,
+                  "coefficient": null,
+                  "description": "Groupe : GM4:  Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 15. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-13",
+                  "nom": "Techniques de communication 1",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM4:  Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 39 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 16. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-14",
+                  "nom": "Initiation au droit général",
+                  "credits": null,
+                  "semestre": 6,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 17. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-15",
+                  "nom": "Droit de la construction et de l'urbanisme",
+                  "credits": null,
+                  "semestre": 5,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 18. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-16",
+                  "nom": "Métré et pièces écrites",
+                  "credits": null,
+                  "semestre": 5,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 19. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A3-17",
+                  "nom": "Normes de sécurités des biens et des personnes",
+                  "credits": null,
+                  "semestre": 6,
+                  "coefficient": null,
+                  "description": "Groupe : GM6: Study Trip. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 3ème année, ligne 20. Code interne."
+                }
+              ]
             },
             {
               "nom": "4ème année",
               "annee": 4,
-              "description": " Plan détaillé : À vérifier auprès de la direction des études."
+              "description": "Plan fourni : Plan d’études architecture.xlsx, onglet 4ème année. 20 modules listés, options comprises. Validité à confirmer. Total source : 780 h présentiel avec choix de deux options parmi trois ; 806 h si toutes les options sont additionnées. Crédits non renseignés.",
+              "matieres": [
+                {
+                  "code": "ISA-ARCH-A4-01",
+                  "nom": "Atelier d'architeture 4",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 156 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 4. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-02",
+                  "nom": "DAO - Méthodologie BIM",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM2: Techniques de Représentation. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 5. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-03",
+                  "nom": "Image de synthèse",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM2: Techniques de Représentation. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 6. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-04",
+                  "nom": "Equipement du bâtiment - les fluides",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 7. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-05",
+                  "nom": "Equipement du bâtiment - l'électricité",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 8. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-06",
+                  "nom": "Organisation de chantier",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 9. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-07",
+                  "nom": "Traitement del'enveloppe",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 10. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-08",
+                  "nom": "Acoustique",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 11. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-09",
+                  "nom": "Pathologie de la construction",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM3: Sciences & Technologies. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 12. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-10",
+                  "nom": "Histoire de l'art et de l'architecture 4",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM4: Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : A. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 13. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-11",
+                  "nom": "Protection du patrimoine bâti",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM4: Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 14. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-12",
+                  "nom": "Etude d'impact sur l'environnement",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM4: Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 15. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-13",
+                  "nom": "Techiques de communication 2",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM4: Sciences humaines et environnementales. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 16. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-14",
+                  "nom": "Législation des marchés publics",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et Gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 17. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-15",
+                  "nom": "Ethique professionnelle",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et Gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 18. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-16",
+                  "nom": "Responsabilité juridique",
+                  "credits": null,
+                  "semestre": 7,
+                  "coefficient": null,
+                  "description": "Groupe : GM5: Droit et Gestion. Coefficient du groupe non exploitable ou non renseigné. Période source : S1. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 19. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-17",
+                  "nom": "Prompt Engeneering",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM6: Modules optionnels*. Coefficient du groupe non exploitable ou non renseigné. Période source : OP.S1/S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Option : choisir 2 modules parmi 3 dans GM6. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 20. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-18",
+                  "nom": "RA -VR appliqué à l'architecture et au Patrimoine",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM6: Modules optionnels*. Coefficient du groupe non exploitable ou non renseigné. Période source : OP.S1/S2. Volume horaire présentiel : 26 h. Option : choisir 2 modules parmi 3 dans GM6. Crédits non renseignés ou non exploitables. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 21. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-19",
+                  "nom": "Gestion de projet et planification stratégique",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM6: Modules optionnels*. Coefficient du groupe non exploitable ou non renseigné. Période source : OP.S1/S2. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Option : choisir 2 modules parmi 3 dans GM6. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 22. Code interne."
+                },
+                {
+                  "code": "ISA-ARCH-A4-20",
+                  "nom": "Voyage d'étude 2",
+                  "credits": null,
+                  "semestre": 8,
+                  "coefficient": null,
+                  "description": "Groupe : GM7: Voyage d'étude. Coefficient du groupe non exploitable ou non renseigné. Période source : S2. Volume horaire présentiel : 52 h. Semaines indiquées : 26. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 4ème année, ligne 23. Code interne."
+                }
+              ]
             },
             {
               "nom": "5ème année",
               "annee": 5,
-              "description": " Plan détaillé : À vérifier auprès de la direction des études."
+              "description": "Plan fourni : Plan d’études architecture.xlsx, onglet 5ème année xxx. 18 modules listés, options comprises. Validité à confirmer. Total source : 60 crédits, 1686 h total dont 481 h présentiel ; choix GM5 (2/4) et GM6 (2/3). Les totaux affichés ne se réconcilient pas tous avec les lignes : à vérifier, ne pas sommer toutes les options.",
+              "matieres": [
+                {
+                  "code": "ARCH 05 101 S",
+                  "nom": "Atelier d'architecture 5",
+                  "credits": 8,
+                  "semestre": null,
+                  "coefficient": 8,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe : 9. Période semestrielle non précisée. Volume horaire présentiel : 104 h. Semaines indiquées : 13. Volume total : 208 h. Volume non présentiel : 104 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 4. Code source."
+                },
+                {
+                  "code": "ARCH 05 102 S",
+                  "nom": "Initiation à la méthodologie du mémoire d'architecture",
+                  "credits": 1,
+                  "semestre": null,
+                  "coefficient": 1,
+                  "description": "Groupe : GM1: Méthodologie du projet architectural. Coefficient du groupe : 9. Période semestrielle non précisée. Volume horaire présentiel : 13 h. Semaines indiquées : 13. Volume total : 26 h. Volume non présentiel : 13 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 6. Code source."
+                },
+                {
+                  "code": "ARCH 05 103 S",
+                  "nom": "Nouvelles technologies en architecture",
+                  "credits": 1,
+                  "semestre": null,
+                  "coefficient": 1,
+                  "description": "Groupe : GM2: Sciences & Technologies. Coefficient du groupe : 2. Période semestrielle non précisée. Volume horaire présentiel : 19.5 h. Semaines indiquées : 13. Volume total : 26 h. Volume non présentiel : 6.5 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 7. Code source."
+                },
+                {
+                  "code": "ARCH 05 104 S",
+                  "nom": "Systèmes d'énergies du bâtiment",
+                  "credits": 1,
+                  "semestre": null,
+                  "coefficient": 1,
+                  "description": "Groupe : GM2: Sciences & Technologies. Coefficient du groupe : 2. Période semestrielle non précisée. Volume horaire présentiel : 19.5 h. Semaines indiquées : 13. Volume total : 26 h. Volume non présentiel : 6.5 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 8. Code source."
+                },
+                {
+                  "code": "ARCH 05 105 S",
+                  "nom": "Architecture et règlementation urbaine",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM3: Droit et Gestion. Coefficient du groupe : 5. Période semestrielle non précisée. Volume horaire présentiel : 39 h. Semaines indiquées : 13. Volume total : 78 h. Volume non présentiel : 39 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 9. Code source."
+                },
+                {
+                  "code": "ARCH 05 106 S",
+                  "nom": "Infrastructure et logistique urbaine",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM3: Droit et Gestion. Coefficient du groupe : 5. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 10. Code source."
+                },
+                {
+                  "code": "ARCH 05 107 S",
+                  "nom": "Techniques de communication 3",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM4: Communication. Coefficient du groupe : 4. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 11. Code source."
+                },
+                {
+                  "code": "ARCH 05 108 S",
+                  "nom": "Techniques d'enquête",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM4: Communication. Coefficient du groupe : 4. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 12. Code source."
+                },
+                {
+                  "code": "ARCH 05 109 S",
+                  "nom": "Mode de représentation: BIM (Revit)",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM5 *: Séminaires optionnels 1. Coefficient du groupe : 6. Période semestrielle non précisée. Volume horaire présentiel : 39 h. Semaines indiquées : 13. Volume total : 78 h. Volume non présentiel : 39 h. Option GM5 : choisir 2 modules parmi 4. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 14. Code source."
+                },
+                {
+                  "code": "ARCH 05 110 S",
+                  "nom": "Critique architecturale",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM5 *: Séminaires optionnels 1. Coefficient du groupe : 6. Période semestrielle non précisée. Volume horaire présentiel : 39 h. Semaines indiquées : 13. Volume total : 78 h. Volume non présentiel : 39 h. Option GM5 : choisir 2 modules parmi 4. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 15. Code source."
+                },
+                {
+                  "code": "ARCH 05 111 S",
+                  "nom": "Architecture en milieux sensibles et zones spécifiques",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM5 *: Séminaires optionnels 1. Coefficient du groupe : 6. Période semestrielle non précisée. Volume horaire présentiel : 39 h. Semaines indiquées : 13. Volume total : 78 h. Volume non présentiel : 39 h. Option GM5 : choisir 2 modules parmi 4. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 16. Code source."
+                },
+                {
+                  "code": "ARCH 05 112 S",
+                  "nom": "Architecture vernaculaire",
+                  "credits": null,
+                  "semestre": null,
+                  "coefficient": null,
+                  "description": "Groupe : GM5 *: Séminaires optionnels 1. Coefficient du groupe : 6. Période semestrielle non précisée. Volume horaire présentiel : 39 h. Semaines indiquées : 13. Volume total : 78 h. Volume non présentiel : 39 h. Option GM5 : choisir 2 modules parmi 4. Crédits non renseignés ou non exploitables. Coefficient non renseigné ou non exploitable. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 17. Code source."
+                },
+                {
+                  "code": "ARCH 05 113 S",
+                  "nom": "Cités, territoires et paysage (optional) - en ligne par visio- conférence",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM6 **: Modules optionnels 2. Coefficient du groupe : 4. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Option GM6 : choisir 2 modules parmi 3. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 18. Code source."
+                },
+                {
+                  "code": "ARCH 05 114 S",
+                  "nom": "Rendu professionnel - intelligende Artificielle",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM6 **: Modules optionnels 2. Coefficient du groupe : 4. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Option GM6 : choisir 2 modules parmi 3. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 19. Code source."
+                },
+                {
+                  "code": "ARCH 05 115 S",
+                  "nom": "Smart Cities (option)",
+                  "credits": 2,
+                  "semestre": null,
+                  "coefficient": 2,
+                  "description": "Groupe : GM6 **: Modules optionnels 2. Coefficient du groupe : 4. Période semestrielle non précisée. Volume horaire présentiel : 26 h. Semaines indiquées : 13. Volume total : 52 h. Volume non présentiel : 26 h. Option GM6 : choisir 2 modules parmi 3. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 20. Code source."
+                },
+                {
+                  "code": "ARCH 05 201 S",
+                  "nom": "Stage pratique de 1er cycle",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM7: Stages et Mémoires. Coefficient du groupe : 30. Période semestrielle non précisée. Volume horaire présentiel non renseigné. Semaines indiquées : 13. Volume total : 75 h. Volume non présentiel : 75 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 21. Code source."
+                },
+                {
+                  "code": "ARCH 05 202 S",
+                  "nom": "Stage pratique de 2nd cycle",
+                  "credits": 3,
+                  "semestre": null,
+                  "coefficient": 3,
+                  "description": "Groupe : GM7: Stages et Mémoires. Coefficient du groupe : 30. Période semestrielle non précisée. Volume horaire présentiel non renseigné. Semaines indiquées : 13. Volume total : 75 h. Volume non présentiel : 75 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 22. Code source."
+                },
+                {
+                  "code": "ARCH 05 203 S",
+                  "nom": "Mémoire d'architecture",
+                  "credits": 24,
+                  "semestre": null,
+                  "coefficient": 24,
+                  "description": "Groupe : GM7: Stages et Mémoires. Coefficient du groupe : 30. Période semestrielle non précisée. Volume horaire présentiel non renseigné. Semaines indiquées : 13. Volume total : 600 h. Volume non présentiel : 600 h. Source : Plan d’études architecture.xlsx, onglet 5ème année xxx, ligne 23. Code source."
+                }
+              ]
             },
             {
               "nom": "6ème année - Stage professionnel",
@@ -5134,7 +5824,7 @@ const catalogue: Record<string, FormationSeed[]> = {
   "ISB": [
     {
       "nom": "Licence in Business Administration",
-      "description": "Licence en administration des affaires enseignée en anglais. Durée 3 ans ; 180 crédits annoncés. Source : https://isb.tn/program-lba/. Le site affiche une rentrée en septembre et une date limite au 15 septembre, année de validité : À vérifier. Tarifs : À vérifier auprès du service financier.",
+      "description": "Licence en administration des affaires enseignée en anglais. Durée 3 ans ; 180 crédits annoncés. Source : https://isb.tn/program-lba/. Le site affiche une rentrée en septembre et une date limite au 15 septembre, année de validité : À vérifier. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer.",
       "niveau": "Licence",
       "duree": "3 ans",
       "admission": "Baccalauréat, bons résultats et niveau en anglais et mathématiques ; admission sous réserve de la commission. Source : https://isb.tn/program-lba/.",
@@ -5574,11 +6264,28 @@ const catalogue: Record<string, FormationSeed[]> = {
             }
           ]
         }
+      ],
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 10712,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License in Business Administration. Année du cursus : 1. Tarif TTC annuel : 10712. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 991, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 11248,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License in Business Administration. Année du cursus : 2. Tarif TTC annuel : 11248. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 1045, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 (TTC/an)",
+          "montant": 11809,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License in Business Administration. Année du cursus : 3. Tarif TTC annuel : 11809. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 1101, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
       ]
     },
     {
       "nom": "Licence in Business Intelligence",
-      "description": "Licence en Business Intelligence, bilingue. Durée 3 ans ; 180 crédits annoncés. Source : https://isb.tn/business-intelligence/. Le site affiche une rentrée en septembre et une date limite au 15 septembre, année de validité : À vérifier. Le détail des crédits et la liste complète du semestre 6 sont à vérifier ; les nombres de cours annoncés et affichés sont incohérents. Tarifs : À vérifier auprès du service financier.",
+      "description": "Licence en Business Intelligence, bilingue. Durée 3 ans ; 180 crédits annoncés. Source : https://isb.tn/business-intelligence/. Le site affiche une rentrée en septembre et une date limite au 15 septembre, année de validité : À vérifier. Le détail des crédits et la liste complète du semestre 6 sont à vérifier ; les nombres de cours annoncés et affichés sont incohérents. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer.",
       "niveau": "Licence",
       "duree": "3 ans",
       "admission": "Baccalauréat, bons résultats et niveau en anglais et mathématiques ; admission sous réserve de la commission. Source : https://isb.tn/business-intelligence/.",
@@ -6090,11 +6797,28 @@ const catalogue: Record<string, FormationSeed[]> = {
             }
           ]
         }
+      ],
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 7666,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License In Business Intelligence. Année du cursus : 1. Tarif TTC annuel : 7666. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 687, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 8049,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License In Business Intelligence. Année du cursus : 2. Tarif TTC annuel : 8049. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 725, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 (TTC/an)",
+          "montant": 8450,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : License In Business Intelligence. Année du cursus : 3. Tarif TTC annuel : 8450. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 765, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
       ]
     },
     {
       "nom": "Licence Nationale en Gestion",
-      "description": "Licence nationale en gestion avec plusieurs parcours. Tarifs : À vérifier auprès du service financier. Deux années de tronc commun puis spécialisation en troisième année. Langue française, 180 crédits annoncés. Source : https://isb.tn/lng/. Liste exacte des parcours ouverts et validité : À vérifier. Parcours Supply Chain Management affiché ; correspondance avec « Logistique et production » et plan Comptabilité : À vérifier. S5 Marketing : À vérifier (doublon apparent du tronc commun S4 sur le site).",
+      "description": "Licence nationale en gestion avec plusieurs parcours. Tarifs 2026-2027 documentés pour les quatre parcours Comptabilité, Marketing, Finance et Management uniquement ; autres parcours à confirmer. Deux années de tronc commun puis spécialisation en troisième année. Langue française, 180 crédits annoncés. Source : https://isb.tn/lng/. Liste exacte des parcours ouverts et validité : À vérifier. Parcours Supply Chain Management affiché ; correspondance avec « Logistique et production » et plan Comptabilité : À vérifier. S5 Marketing : À vérifier (doublon apparent du tronc commun S4 sur le site).",
       "niveau": "Licence",
       "duree": "3 ans",
       "admission": "Baccalauréat, résultats et niveau satisfaisants en anglais et mathématiques ; validation par la commission. Source : https://isb.tn/lng/.",
@@ -6924,6 +7648,68 @@ const catalogue: Record<string, FormationSeed[]> = {
             }
           ]
         }
+      ],
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 — Licence nationale en Comptabilité (TTC/an)",
+          "montant": 6551,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Comptabilité. Année du cursus : 1. Tarif TTC annuel : 6551. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 575, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 — Licence nationale en Comptabilité (TTC/an)",
+          "montant": 6879,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Comptabilité. Année du cursus : 2. Tarif TTC annuel : 6879. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 608, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 — Licence nationale en Comptabilité (TTC/an)",
+          "montant": 7222,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Comptabilité. Année du cursus : 3. Tarif TTC annuel : 7222. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 642, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 — Licence nationale en Marketing (TTC/an)",
+          "montant": 6551,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Marketing. Année du cursus : 1. Tarif TTC annuel : 6551. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 575, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 — Licence nationale en Marketing (TTC/an)",
+          "montant": 6879,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Marketing. Année du cursus : 2. Tarif TTC annuel : 6879. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 608, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 — Licence nationale en Marketing (TTC/an)",
+          "montant": 7222,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Marketing. Année du cursus : 3. Tarif TTC annuel : 7222. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 642, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 — Licence nationale en Finance (TTC/an)",
+          "montant": 6551,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Finance. Année du cursus : 1. Tarif TTC annuel : 6551. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 575, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 — Licence nationale en Finance (TTC/an)",
+          "montant": 6879,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Finance. Année du cursus : 2. Tarif TTC annuel : 6879. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 608, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 — Licence nationale en Finance (TTC/an)",
+          "montant": 7222,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Finance. Année du cursus : 3. Tarif TTC annuel : 7222. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 642, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 — Licence nationale en Managment (TTC/an)",
+          "montant": 6551,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Managment. Année du cursus : 1. Tarif TTC annuel : 6551. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 575, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 — Licence nationale en Managment (TTC/an)",
+          "montant": 6879,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Managment. Année du cursus : 2. Tarif TTC annuel : 6879. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 608, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 — Licence nationale en Managment (TTC/an)",
+          "montant": 7222,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence nationale en Managment. Année du cursus : 3. Tarif TTC annuel : 7222. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 642, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
       ]
     },
     {
@@ -6944,7 +7730,7 @@ const catalogue: Record<string, FormationSeed[]> = {
     },
     {
       "nom": "Licence Nationale en Droit des Affaires",
-      "description": "Licence nationale en Droit des Affaires. Tarifs : À vérifier auprès du service financier.",
+      "description": "Licence nationale en Droit des Affaires. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer.",
       "niveau": "Licence",
       "duree": "3 ans",
       "admission": "Admission selon les conditions publiées par l'ISB.",
@@ -6970,25 +7756,66 @@ const catalogue: Record<string, FormationSeed[]> = {
             }
           ]
         }
+      ],
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 6551,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence en Droit des affaire. Année du cursus : 1. Tarif TTC annuel : 6551. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 575, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 6878,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence en Droit des affaire. Année du cursus : 2. Tarif TTC annuel : 6878. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 608, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 3 (TTC/an)",
+          "montant": 7221,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Licence en Droit des affaire. Année du cursus : 3. Tarif TTC annuel : 7221. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 642, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
       ]
     },
     {
       "nom": "Mastère en Marketing Digital",
-      "description": "Mastère professionnel en Marketing Digital. Tarifs : À vérifier auprès du service financier. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
+      "description": "Mastère professionnel en Marketing Digital. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
       "niveau": "Mastère",
       "duree": "2 ans",
-      "prerequis": "Licence."
+      "prerequis": "Licence.",
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 6823,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Marketing Digital. Année du cursus : 1. Tarif TTC annuel : 6823. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 602, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 7164,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Marketing Digital. Année du cursus : 2. Tarif TTC annuel : 7164. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 636, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
+      ]
     },
     {
       "nom": "Master in Business Administration (MBA)",
-      "description": "MBA de l'International School of Business. Tarifs : À vérifier auprès du service financier. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
+      "description": "MBA de l'International School of Business. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
       "niveau": "MBA",
       "duree": "2 ans",
-      "prerequis": "Licence ou diplôme admissible selon le programme."
+      "prerequis": "Licence ou diplôme admissible selon le programme.",
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 11769,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : MBA: Master in Business Administration. Année du cursus : 1. Tarif TTC annuel : 11769. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 1097, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 12357,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : MBA: Master in Business Administration. Année du cursus : 2. Tarif TTC annuel : 12357. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 1156, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
+      ]
     },
     {
       "nom": "Mastère en Comptabilité",
-      "description": "Mastère professionnel en comptabilité. Tarifs : À vérifier auprès du service financier. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier. Mastère professionnel en français, 120 crédits annoncés. Source : https://isb.tn/program-mpc/. Date de rentrée et validité : À vérifier.",
+      "description": "Mastère professionnel en comptabilité. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier. Mastère professionnel en français, 120 crédits annoncés. Source : https://isb.tn/program-mpc/. Date de rentrée et validité : À vérifier.",
       "niveau": "Mastère",
       "duree": "2 ans",
       "prerequis": "Licence en comptabilité. Source : https://isb.tn/program-mpc/.",
@@ -7205,14 +8032,38 @@ const catalogue: Record<string, FormationSeed[]> = {
           ]
         }
       ],
-      "admission": "Licence en comptabilité ; examen du dossier par la commission puis entretien. Source : https://isb.tn/program-mpc/."
+      "admission": "Licence en comptabilité ; examen du dossier par la commission puis entretien. Source : https://isb.tn/program-mpc/.",
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 9552,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro en Comptabilité. Année du cursus : 1. Tarif TTC annuel : 9552. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 875, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 10029,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro en Comptabilité. Année du cursus : 2. Tarif TTC annuel : 10029. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 923, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
+      ]
     },
     {
       "nom": "Mastère Finance d'Entreprise et Ingénierie Financière",
-      "description": "Mastère professionnel en finance d'entreprise et ingénierie financière. Tarifs : À vérifier auprès du service financier. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
+      "description": "Mastère professionnel en finance d'entreprise et ingénierie financière. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
       "niveau": "Mastère",
       "duree": "2 ans",
-      "prerequis": "Licence ou maîtrise en gestion, finance ou comptabilité, ou diplôme équivalent."
+      "prerequis": "Licence ou maîtrise en gestion, finance ou comptabilité, ou diplôme équivalent.",
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 6806,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Finance d'entreprise et Ingénierie Financière. Année du cursus : 1. Tarif TTC annuel : 6806. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 601, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 7146,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Finance d'entreprise et Ingénierie Financière. Année du cursus : 2. Tarif TTC annuel : 7146. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 635, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
+      ]
     },
     {
       "nom": "Master of Science (MSc) in Digital Marketing",
@@ -7230,10 +8081,22 @@ const catalogue: Record<string, FormationSeed[]> = {
     },
     {
       "nom": "Master in Business Law",
-      "description": "Master in Business Law. Tarifs : À vérifier auprès du service financier. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
+      "description": "Master in Business Law. Tarifs 2026-2027 : document ISB DC-RF-01 du 01/07/2026 ; voir les lignes tarifaires et leurs modalités. Devise à confirmer. Conditions détaillées d’admission : À vérifier. Plan semestriel détaillé : À vérifier.",
       "niveau": "Master",
       "duree": "2 ans",
-      "prerequis": "Licence ou diplôme admissible selon le programme."
+      "prerequis": "Licence ou diplôme admissible selon le programme.",
+      "tarifs": [
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 1 (TTC/an)",
+          "montant": 9792,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Business Law. Année du cursus : 1. Tarif TTC annuel : 9792. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 899, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        },
+        {
+          "libelle": "Scolarité ISB 2026-2027 — année 2 (TTC/an)",
+          "montant": 10281,
+          "modalitesPaiement": "Source : Document_enregistrement_ISB_modifiable.pdf, page 1, DC-RF-01, version 01 du 01/07/2026. Intitulé source : Master pro Business Law. Année du cursus : 2. Tarif TTC annuel : 10281. Frais d’inscription affichés : 800. Échéancier affiché : 10 tranches mensuelles de 948, de septembre 2026 à juin 2027. Paiement intégral à l’inscription ; réduction de 5 % pour règlement intégral avant le 20/10/2026. Alternative : 4 échéances de 25 % (au plus tard une semaine avant les DS S1, avant les examens S1, avant les DS S2, avant les examens S2). Devise et articulation exacte entre tarif TTC, frais d’inscription, mensualités et assiette de la remise à confirmer ; montants repris tels quels, sans recalcul ni ajout des frais."
+        }
+      ]
     },
     {
       "nom": "Marketing des Produits et Services de Santé",
@@ -7296,7 +8159,7 @@ async function upsertMatiere(
     code: string;
     nom: string;
     credits?: number | null;
-    semestre?: number;
+    semestre?: number | null;
     coefficient?: number | null;
     description?: string;
   },

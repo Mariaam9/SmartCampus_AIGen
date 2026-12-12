@@ -1,0 +1,39 @@
+intitule_source,formation_cible,annee,tarif_ttc,inscription,mensualite,decision,ecart_ttc_moins_inscription_et_10_mensualites
+License in Business Administration,Licence in Business Administration,1,10712,800,991,IMPORT,2
+License in Business Administration,Licence in Business Administration,2,11248,800,1045,IMPORT,-2
+License in Business Administration,Licence in Business Administration,3,11809,800,1101,IMPORT,-1
+Licence en Droit des affaire,Licence Nationale en Droit des Affaires,1,6551,800,575,IMPORT,1
+Licence en Droit des affaire,Licence Nationale en Droit des Affaires,2,6878,800,608,IMPORT,-2
+Licence en Droit des affaire,Licence Nationale en Droit des Affaires,3,7221,800,642,IMPORT,1
+Licence en Economie (Supply Chain),,1,6551,800,575,A_VALIDER,1
+Licence en Economie (Supply Chain),,2,6878,800,608,A_VALIDER,-2
+Licence en Economie (Supply Chain),,3,7221,800,642,A_VALIDER,1
+License In Business Intelligence,Licence in Business Intelligence,1,7666,800,687,IMPORT,-4
+License In Business Intelligence,Licence in Business Intelligence,2,8049,800,725,IMPORT,-1
+License In Business Intelligence,Licence in Business Intelligence,3,8450,800,765,IMPORT,0
+Licence nationale en Comptabilité,Licence Nationale en Gestion,1,6551,800,575,IMPORT,1
+Licence nationale en Comptabilité,Licence Nationale en Gestion,2,6879,800,608,IMPORT,-1
+Licence nationale en Comptabilité,Licence Nationale en Gestion,3,7222,800,642,IMPORT,2
+Licence nationale en Marketing,Licence Nationale en Gestion,1,6551,800,575,IMPORT,1
+Licence nationale en Marketing,Licence Nationale en Gestion,2,6879,800,608,IMPORT,-1
+Licence nationale en Marketing,Licence Nationale en Gestion,3,7222,800,642,IMPORT,2
+Licence nationale en Finance,Licence Nationale en Gestion,1,6551,800,575,IMPORT,1
+Licence nationale en Finance,Licence Nationale en Gestion,2,6879,800,608,IMPORT,-1
+Licence nationale en Finance,Licence Nationale en Gestion,3,7222,800,642,IMPORT,2
+Licence nationale en Managment,Licence Nationale en Gestion,1,6551,800,575,IMPORT,1
+Licence nationale en Managment,Licence Nationale en Gestion,2,6879,800,608,IMPORT,-1
+Licence nationale en Managment,Licence Nationale en Gestion,3,7222,800,642,IMPORT,2
+Master pro en Comptabilité,Mastère en Comptabilité,1,9552,800,875,IMPORT,2
+Master pro en Comptabilité,Mastère en Comptabilité,2,10029,800,923,IMPORT,-1
+Master pro Finance d'entreprise et Ingénierie Financière,Mastère Finance d'Entreprise et Ingénierie Financière,1,6806,800,601,IMPORT,-4
+Master pro Finance d'entreprise et Ingénierie Financière,Mastère Finance d'Entreprise et Ingénierie Financière,2,7146,800,635,IMPORT,-4
+Master pro Marketing Digital,Mastère en Marketing Digital,1,6823,800,602,IMPORT,3
+Master pro Marketing Digital,Mastère en Marketing Digital,2,7164,800,636,IMPORT,4
+Master pro Business Law,Master in Business Law,1,9792,800,899,IMPORT,2
+Master pro Business Law,Master in Business Law,2,10281,800,948,IMPORT,1
+Master pro in Finance,,1,9792,800,899,A_VALIDER,2
+Master pro in Finance,,2,10281,800,948,A_VALIDER,1
+Master pro in Digital Markting,,1,9792,800,899,A_VALIDER,2
+Master pro in Digital Markting,,2,10281,800,948,A_VALIDER,1
+MBA: Master in Business Administration,Master in Business Administration (MBA),1,11769,800,1097,IMPORT,-1
+MBA: Master in Business Administration,Master in Business Administration (MBA),2,12357,800,1156,IMPORT,-3

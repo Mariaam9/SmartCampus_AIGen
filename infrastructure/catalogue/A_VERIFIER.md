@@ -27,3 +27,9 @@ Conditions spécifiques par filière, dates de candidature, pièces exigées et 
 - ISB : https://isb.tn/program-lba/ ; https://isb.tn/business-intelligence/ ; https://isb.tn/lng/ ; https://isb.tn/program-mpc/
 - Bourses, mobilité, services NAU : reportés volontairement.
 - 20 matières historiques non reliées : conservées dans la base existante, non reproduites dans le catalogue de référence, pas de suppression. Les API publiques filtrent les matières par relation avec une formation publiée.
+
+
+## Complément du 12/12/2026 — ISA et ISB
+
+- ISA : années 1 à 5, 85 modules, options comprises ; année 6 non documentée. Les cellules #REF!, crédits et périodes absents ne sont pas inventés. Les modules annuels ont semestre NULL ; les options sont décrites, sans contrainte métier nouvelle. Les totaux de 5e année nécessitent vérification.
+- ISB : 38 lignes annuelles dans le PDF ; 31 rattachées au catalogue (dont 12 explicitement limitées aux quatre parcours de Gestion). Sept lignes en attente de correspondance : Économie (Supply Chain), Master pro in Finance, Master pro in Digital Markting. Vérifier également l’équivalence de l’intitulé Master pro Business Law et Master in Business Law. Devise non explicitement indiquée ; aucun calcul de remise, frais ou mensualités n’est inventé. Le PDF source contient des informations bancaires : il n’est pas ajouté au dépôt.
