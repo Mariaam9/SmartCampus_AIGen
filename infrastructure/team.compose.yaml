@@ -1,0 +1,22 @@
+# Use only with team.py (project smartcampus-team).
+# Separate container and volume names; legacy volumes remain intact.
+services:
+  postgres:
+    container_name: smartcampus-team-postgres
+  backend:
+    container_name: smartcampus-team-backend
+  frontend:
+    container_name: smartcampus-team-frontend
+  ai-service:
+    container_name: smartcampus-team-ai-service
+  ollama:
+    container_name: smartcampus-team-ollama
+volumes:
+  postgres_data:
+    name: smartcampus-team_postgres_data
+  documents_data:
+    name: smartcampus-team_documents_data
+  embeddings_cache:
+    name: smartcampus-team_embeddings_cache
+  ollama_data:
+    name: smartcampus-team_ollama_data
