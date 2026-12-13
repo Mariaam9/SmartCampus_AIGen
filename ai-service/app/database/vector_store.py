@@ -216,6 +216,9 @@ def search_similar_chunks(
     query_embedding: list[float],
     top_k: int = 5,
     min_similarity: float = -1.0,
+    *,
+    catalogue_school: str | None = None,
+    catalogue_kinds: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Search published, successfully processed document chunks."""
 
@@ -302,11 +305,57 @@ def search_similar_chunks(
 
         WHERE
             dc.embedding IS NOT NULL
+            AND (
+                %s::text IS NULL
+                OR (
+                    d.type = 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
+                    AND e.code = %s
+                    AND dc.metadata->>'catalogue_kind' = ANY(%s::text[])
+                )
+            )
             AND NOT EXISTS (
                 SELECT 1
                 FROM document_versions newer
                 WHERE newer."documentId" = dv."documentId"
                     AND newer.version > dv.version
+            )
+            AND (
+                d.type <> 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
+                OR (
+                    d."uploadedBy" IS NULL
+                    AND (d.description LIKE 'school:%%' OR f.id IS NOT NULL)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'formations', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM formations cf
+                            WHERE cf.id = ref.id::int AND cf.statut = 'PUBLIE'
+                        )
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'tarifs', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM tarifs ct
+                            WHERE ct.id = ref.id::int AND ct."statutPublication" = 'PUBLIE'
+                              AND (ct."dateDebutValidite" IS NULL OR ct."dateDebutValidite" <= NOW())
+                              AND (ct."dateFinValidite" IS NULL OR ct."dateFinValidite" >= NOW())
+                        )
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'conditions_admission', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM conditions_admission ca
+                            WHERE ca.id = ref.id::int AND ca."statutPublication" = 'PUBLIE'
+                              AND (ca."dateDebutValidite" IS NULL OR ca."dateDebutValidite" <= NOW())
+                              AND (ca."dateFinValidite" IS NULL OR ca."dateFinValidite" >= NOW())
+                        )
+                    )
+                )
             )
             AND d.statut = 'ACTIF'
             AND d."statutPublication" = 'PUBLIE'
@@ -335,6 +384,9 @@ def search_similar_chunks(
                 search_query,
                 (
                     query_vector,
+                    catalogue_school,
+                    catalogue_school,
+                    catalogue_kinds or [],
                     min_similarity,
                     top_k,
                 ),
