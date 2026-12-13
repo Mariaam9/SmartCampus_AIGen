@@ -13,6 +13,7 @@ from app.services.rag_service import (
     rank_passages,
     search_query,
 )
+from app.services.catalogue_rag import hints, select
 
 from app.services.llm_service import (
     llm_service,
@@ -399,8 +400,23 @@ logger = logging.getLogger(__name__)
 
 
 def retrieve_chat_passages(request: ChatRequest) -> list[dict]:
+    vector = generate_query_embedding(search_query(request))
+    plan = hints(request)
+    if plan:
+        kinds = [plan["kind"], "overview"]
+        if plan["kind"] == "payment":
+            kinds.append("school_payment")
+        scoped = search_similar_chunks(
+            vector,
+            top_k=RETRIEVAL_POOL_SIZE,
+            catalogue_school=plan["school"],
+            catalogue_kinds=kinds,
+        )
+        if select(plan, scoped) is not None:
+            return scoped
+
     candidates = search_similar_chunks(
-        generate_query_embedding(search_query(request)),
+        vector,
         top_k=RETRIEVAL_POOL_SIZE,
         min_similarity=min(settings.RAG_MIN_SIMILARITY, NAMED_PASSAGE_MIN_SIMILARITY),
     )

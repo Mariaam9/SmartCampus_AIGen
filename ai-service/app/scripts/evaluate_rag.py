@@ -185,7 +185,13 @@ async def evaluate(args):
                     )
                 else:
                     is_correct = result.status == "insufficient_evidence" and not cited
-                record.update(status=result.status, correct=is_correct, response=result.response)
+                # Distinguish retrieved/cited evidence from the actual user-visible answer.
+                # Lexical coverage is a reproducible proxy, not semantic faithfulness.
+                answer_coverage = (all(matches_excerpt(result.response, item["contains"]) for item in expected)
+                                   if expected else result.status == "insufficient_evidence" and not cited)
+                record.update(status=result.status, correct=is_correct,
+                              answer_text_coverage=answer_coverage, response=result.response,
+                              sources=cited)
 
         results.append(record)
         print(json.dumps(record, ensure_ascii=False))
@@ -222,6 +228,8 @@ def summarize(results, with_llm):
         "mean_reciprocal_rank": round(sum(1 / rank for rank in all_ranks if rank) / len(all_ranks), 3)
         if all_ranks else None,
         "answers_correct": sum(result["correct"] for result in answerable) if with_llm else None,
+        "answers_text_coverage": sum(bool(result.get("answer_text_coverage")) for result in answerable) if with_llm else None,
+        "answers_citations_and_text_coverage": sum(result["correct"] and bool(result.get("answer_text_coverage")) for result in answerable) if with_llm else None,
         "abstentions_correct": sum(result["correct"] for result in unanswerable) if with_llm else None,
         "execution_errors": sum(result.get("status") == "error" for result in results) if with_llm else None,
     }

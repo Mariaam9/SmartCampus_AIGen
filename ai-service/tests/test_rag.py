@@ -79,6 +79,38 @@ class RagApiTests(unittest.TestCase):
         self.assertEqual(response.json()["sources"], [])
         model.assert_not_awaited()
 
+    def test_catalogue_duration_uses_scoped_published_evidence(self):
+        request = dict(self.request, message="Quelle est la durée du Génie Civil à l’IIT ?", history=[])
+        passage = dict(self.passage, content="Durée : 3 ans", metadata={
+            "source_kind": "catalogue_postgresql",
+            "catalogue_kind": "duration",
+            "formation": "Génie Civil",
+        })
+        with patch("app.api.routes.generate_query_embedding", return_value=[1]), \
+             patch("app.api.routes.search_similar_chunks", return_value=[passage]) as search, \
+             patch("app.api.routes.llm_service.generate_response", new_callable=AsyncMock) as model:
+            response = self.client.post("/api/v1/chat", json=request)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("3 ans", response.json()["response"])
+        self.assertEqual(response.json()["sources"][0]["document_id"], passage["document_id"])
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(search.call_args.kwargs["catalogue_school"], "IIT")
+        model.assert_not_awaited()
+
+    def test_catalogue_query_falls_back_to_documentary_retrieval(self):
+        request = dict(self.request, message="Quelle est la durée du Génie Civil à l’IIT ?", history=[])
+        passage = dict(self.passage, content="DUREE ET ORGANISATION : 3 ans.")
+        model = AsyncMock(return_value='{"evidence_ids":[1]}')
+        with patch("app.api.routes.generate_query_embedding", return_value=[1]), \
+             patch("app.api.routes.search_similar_chunks", side_effect=[[], [passage]]) as search, \
+             patch("app.api.routes.llm_service.generate_response", model):
+            response = self.client.post("/api/v1/chat", json=request)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("3 ans", response.json()["response"])
+        self.assertEqual(search.call_count, 2)
+        self.assertNotIn("catalogue_school", search.call_args.kwargs)
+        model.assert_awaited_once()
+
     def test_tariff_requires_a_confirmed_amount_for_the_requested_year(self):
         request = dict(
             self.request, message="Quel est le prix exact en 2026-2027 ?", history=[]
