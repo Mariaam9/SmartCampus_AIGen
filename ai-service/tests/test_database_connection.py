@@ -1,4 +1,17 @@
+import os
+
+import pytest
+
 from app.database.connection import get_db_connection
+
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("RUN_DATABASE_INTEGRATION") != "1",
+    reason=(
+        "Requires the local PostgreSQL/pgvector service. Start it and set "
+        "RUN_DATABASE_INTEGRATION=1 to run this integration check."
+    ),
+)
 
 
 def test_database_connection():
