@@ -212,6 +212,18 @@ def fail_document_processing(
 # SEMANTIC SEARCH
 # ============================================================
 
+def published_formation_identities() -> list[tuple[int, str, str]]:
+    with get_db_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT f.id, f.nom, e.code
+                FROM formations f
+                JOIN etablissements e ON e.id = f."etablissementId"
+                WHERE f.statut = 'PUBLIE'
+            """)
+            return cursor.fetchall()
+
+
 def search_similar_chunks(
     query_embedding: list[float],
     top_k: int = 5,
@@ -219,6 +231,8 @@ def search_similar_chunks(
     *,
     catalogue_school: str | None = None,
     catalogue_kinds: list[str] | None = None,
+    formation_ids: list[int] | None = None,
+    content_pattern: str | None = None,
 ) -> list[dict[str, Any]]:
     """Search published, successfully processed document chunks."""
 
@@ -305,6 +319,8 @@ def search_similar_chunks(
 
         WHERE
             dc.embedding IS NOT NULL
+            AND (%s::int[] IS NULL OR d."formationId" = ANY(%s::int[]))
+            AND (%s::text IS NULL OR dc.contenu ~* %s)
             AND (
                 %s::text IS NULL
                 OR (
@@ -384,6 +400,10 @@ def search_similar_chunks(
                 search_query,
                 (
                     query_vector,
+                    formation_ids,
+                    formation_ids,
+                    content_pattern,
+                    content_pattern,
                     catalogue_school,
                     catalogue_school,
                     catalogue_kinds or [],

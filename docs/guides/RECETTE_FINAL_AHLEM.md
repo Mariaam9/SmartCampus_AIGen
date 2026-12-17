@@ -1,7 +1,5 @@
 # SmartCampus AI — livraison Omar + Ahlem, Sprint 2
 
-> Ce document décrit la livraison **commune complète**. L’intégration locale du ZIP Ahlem contient le RAG et les outils d’évaluation. L’installateur commun, le worker et les scripts d’indexation d’Omar nécessitent sa livraison séparée. Pour exécuter les tests disponibles dans ce projet, suivre la [recette SA-52/SA-56](RECETTE_SPRINT2_AHLEM.md).
-
 ## Périmètre
 
 Omar : SA-41/42, SA-44/45/46, SA-48/49/50 (corrections documentaires déjà validées sur le PC de Mariem), extension de synchronisation du catalogue SQL. Ahlem : SA-53/54/55/57/58 (corrections RAG existantes, récupération structurée depuis le même index, évaluation réelle). OCR : hors Sprint 2.

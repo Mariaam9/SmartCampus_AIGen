@@ -23,7 +23,7 @@ class LLMService:
         self.model = settings.OLLAMA_MODEL
 
     async def generate_response(
-        self, messages: list[dict], *, output_schema: dict | None = None
+        self, messages: list[dict], *, output_schema: dict | None = None, trust_env: bool = False, max_tokens: int | None = None, keep_alive: str | None = None
     ) -> str:
 
         payload = {
@@ -33,9 +33,12 @@ class LLMService:
             "think": False,
             "options": {
                 "temperature": settings.LLM_TEMPERATURE,
-                "num_predict": settings.LLM_MAX_TOKENS,
+                "num_predict": max_tokens if max_tokens is not None else settings.LLM_MAX_TOKENS,
             },
         }
+
+        if keep_alive is not None:
+            payload["keep_alive"] = keep_alive
 
         if output_schema is not None:
             payload["format"] = output_schema
@@ -43,7 +46,7 @@ class LLMService:
 
         try:
             async with httpx.AsyncClient(
-                timeout=settings.LLM_TIMEOUT
+                timeout=settings.LLM_TIMEOUT, trust_env=trust_env
             ) as client:
 
                 response = await client.post(
