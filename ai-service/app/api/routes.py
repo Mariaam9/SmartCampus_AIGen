@@ -14,6 +14,8 @@ from app.services.rag_service import (
     search_query,
 )
 from app.services.catalogue_rag import hints, select
+from app.services.answer_generation import compose_answer
+from app.services.retrieval_focus import focus, lexical_pattern
 
 from app.services.llm_service import (
     llm_service,
@@ -36,6 +38,7 @@ from app.database.vector_store import (
     start_document_processing,
     complete_document_processing,
     fail_document_processing,
+    published_formation_identities,
     search_similar_chunks,
 )
 
@@ -420,6 +423,16 @@ def retrieve_chat_passages(request: ChatRequest) -> list[dict]:
         top_k=RETRIEVAL_POOL_SIZE,
         min_similarity=min(settings.RAG_MIN_SIMILARITY, NAMED_PASSAGE_MIN_SIMILARITY),
     )
+    if not candidates and lexical_pattern(request.message):
+        scope = focus(request, published_formation_identities())
+        if scope:
+            formation_ids, pattern = scope
+            candidates = search_similar_chunks(
+                vector,
+                top_k=RETRIEVAL_POOL_SIZE,
+                formation_ids=formation_ids,
+                content_pattern=pattern,
+            )
     return rank_passages(request, candidates, settings.RAG_TOP_K, settings.RAG_MIN_SIMILARITY)
 
 
@@ -434,9 +447,10 @@ async def chat(request: ChatRequest):
         ) from exc
 
     try:
-        return await answer_from_passages(
+        result = await answer_from_passages(
             request, passages, llm_service.generate_response, settings.OLLAMA_MODEL
         )
+        return await compose_answer(request, result, llm_service.generate_response)
     except LLMTimeoutError as exc:
         raise HTTPException(
             status_code=504, detail="Le délai de réponse du modèle est dépassé."
