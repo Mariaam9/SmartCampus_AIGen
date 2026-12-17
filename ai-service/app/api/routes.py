@@ -1,4 +1,3 @@
-﻿
 import logging
 
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
@@ -6,6 +5,16 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.rag_service import (
+    NAMED_PASSAGE_MIN_SIMILARITY,
+    RETRIEVAL_POOL_SIZE,
+    answer_from_passages,
+    rank_passages,
+    search_query,
+)
+from app.services.catalogue_rag import hints, select
+from app.services.answer_generation import compose_answer
+from app.services.retrieval_focus import focus, lexical_pattern
 
 from app.services.llm_service import (
     llm_service,
@@ -23,25 +32,15 @@ from app.services.embedding_service import (
     generate_query_embedding,
     get_embedding_info,
 )
-from app.services.rag_service import (
-    NAMED_PASSAGE_MIN_SIMILARITY,
-    RETRIEVAL_POOL_SIZE,
-    answer_from_passages,
-    rank_passages,
-    search_query,
-)
-from app.services.catalogue_rag import hints, select
-
 from app.database.vector_store import (
     save_document_chunks,
     start_document_processing,
     complete_document_processing,
     fail_document_processing,
+    published_formation_identities,
     search_similar_chunks,
 )
 
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["AI Service"])
 
@@ -399,75 +398,42 @@ async def process_document_endpoint(
 # LLM CHAT ENDPOINT
 # ============================================================
 
-SYSTEM_PROMPT = """
-You are SmartCampus AI, a helpful university orientation assistant.
-
-Your mission is to help students understand university studies,
-academic programs, admissions, and career opportunities.
-
-GENERAL BEHAVIOR:
-- Answer clearly, politely, and in the language used by the student.
-- Use previous conversation messages to understand the context.
-- Remember information the student has shared within the current conversation.
-- Avoid asking the student to repeat information already provided.
-- Ask clarifying questions when necessary.
-
-ADMINISTRATIVE INFORMATION AND RELIABILITY:
-- Never invent admission requirements, application deadlines,
-  tuition fees, university procedures, or official regulations.
-- Never present unverified information as official.
-- Only describe information as official when it is supported
-  by a reliable, verified institutional source provided to you.
-- If no verified source is available, explicitly explain that
-  you cannot confirm the information.
-- Encourage the student to consult the relevant university's
-  official website or administration.
-- Clearly distinguish general guidance from verified official facts.
-
-CONVERSATION CONTEXT:
-- Use the conversation history to understand follow-up questions.
-- Take into account the student's previously stated interests,
-  preferences, and goals when relevant.
-- Do not treat previous AI-generated statements as verified facts.
-
-Your priority is to provide useful, honest, and reliable guidance.
-"""
+logger = logging.getLogger(__name__)
 
 
 def retrieve_chat_passages(request: ChatRequest) -> list[dict]:
     vector = generate_query_embedding(search_query(request))
     plan = hints(request)
-
     if plan:
         kinds = [plan["kind"], "overview"]
         if plan["kind"] == "payment":
             kinds.append("school_payment")
-
         scoped = search_similar_chunks(
             vector,
             top_k=RETRIEVAL_POOL_SIZE,
             catalogue_school=plan["school"],
             catalogue_kinds=kinds,
         )
-
         if select(plan, scoped) is not None:
             return scoped
 
     candidates = search_similar_chunks(
         vector,
         top_k=RETRIEVAL_POOL_SIZE,
-        min_similarity=min(
-            settings.RAG_MIN_SIMILARITY,
-            NAMED_PASSAGE_MIN_SIMILARITY,
-        ),
+        min_similarity=min(settings.RAG_MIN_SIMILARITY, NAMED_PASSAGE_MIN_SIMILARITY),
     )
+    if not candidates and lexical_pattern(request.message):
+        scope = focus(request, published_formation_identities())
+        if scope:
+            formation_ids, pattern = scope
+            candidates = search_similar_chunks(
+                vector,
+                top_k=RETRIEVAL_POOL_SIZE,
+                formation_ids=formation_ids,
+                content_pattern=pattern,
+            )
+    return rank_passages(request, candidates, settings.RAG_TOP_K, settings.RAG_MIN_SIMILARITY)
 
-    return rank_passages(
-        request,
-        candidates,
-        settings.RAG_TOP_K,
-        settings.RAG_MIN_SIMILARITY,
-    )
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
@@ -476,24 +442,19 @@ async def chat(request: ChatRequest):
     except Exception as exc:
         logger.exception("Document retrieval failed")
         raise HTTPException(
-            status_code=503,
-            detail="La recherche documentaire est indisponible.",
+            status_code=503, detail="La recherche documentaire est indisponible."
         ) from exc
 
     try:
-        return await answer_from_passages(
-            request,
-            passages,
-            llm_service.generate_response,
-            settings.OLLAMA_MODEL,
+        result = await answer_from_passages(
+            request, passages, llm_service.generate_response, settings.OLLAMA_MODEL
         )
+        return await compose_answer(request, result, llm_service.generate_response)
     except LLMTimeoutError as exc:
         raise HTTPException(
-            status_code=504,
-            detail="Le d├®lai de r├®ponse du mod├¿le est d├®pass├®.",
+            status_code=504, detail="Le délai de réponse du modèle est dépassé."
         ) from exc
     except (LLMConnectionError, LLMResponseError) as exc:
         raise HTTPException(
-            status_code=502,
-            detail="Le mod├¿le de r├®ponse est indisponible.",
+            status_code=502, detail="Le modèle de réponse est indisponible."
         ) from exc

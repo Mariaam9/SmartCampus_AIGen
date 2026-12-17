@@ -4,6 +4,7 @@ The general documentary RAG remains unchanged for other questions.
 """
 import re
 import unicodedata
+from app.services.relevance import teaching_language_question, subject_list_question, explicit_attribute_question
 
 
 def norm(text):
@@ -11,7 +12,10 @@ def norm(text):
 
 
 def hints(request):
+    if teaching_language_question(request.message) or explicit_attribute_question(request.message): return None
+    if re.search(r'(?:document|fiche|file)\s+[«"“]', request.message, re.I): return None
     q=norm(request.message)
+    if re.search(r"\b(stages?|internships?)\b", q) and re.search(r"\b(duree|semaines|mois|duration|how long)\b", q): return None
     # Do not replace the documentary path for comparisons or multi-topic questions.
     if re.search(r'\b(compar\w*|difference\w*|versus|pourquoi|bourses?|reduction|remise|inscription|international|etranger)\b',q): return None
     if re.search(r'\b(et|ainsi que)\b',q) and re.search(r'\b(langues?|admission|prerequis|objectifs?|specialites?)\b',q): return None
@@ -26,7 +30,7 @@ def hints(request):
     if re.search(r'\b(modalites? de paiement|echeances? de paiement|mensualites?)\b',q): kind='payment'
     elif re.search(r'\b(tarifs?|frais|prix|couts?|montant)\b',q): kind='tariff'
     elif re.search(r'\b(duree|dure|combien d annees)\b',q): kind='duration'
-    elif re.search(r'\b(matieres?|modules?|quels cours)\b',q): kind='subject_list'
+    elif subject_list_question(request.message): kind='subject_list'
     elif re.search(r'\b(formations?|licences?)\b',q) and re.search(r'\b(quelles?|liste|combien|disponibles|proposees)\b',q): kind='formations'
     elif context!=request.message and re.search(r'\b(tarifs?|frais|prix|couts?|montant)\b',cq): kind='tariff'
     else: return None
@@ -41,8 +45,7 @@ def hints(request):
 
 def select(plan, passages):
     """Return None for unsupported/unmatched scope, [] for known missing evidence."""
-    managed=[p for p in passages if isinstance(p.get('metadata'), dict)
-             and p['metadata'].get('source_kind')=='catalogue_postgresql'
+    managed=[p for p in passages if (p.get('metadata') or {}).get('source_kind')=='catalogue_postgresql'
              and p.get('establishment')==plan['school']]
     if not managed:return None
     target=plan['kind']; q=plan['context']; context=' '+q+' '

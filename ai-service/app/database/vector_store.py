@@ -1,4 +1,3 @@
-﻿
 import math
 from contextlib import nullcontext
 from typing import Any
@@ -231,6 +230,18 @@ def fail_document_processing(
 # SEMANTIC SEARCH
 # ============================================================
 
+def published_formation_identities() -> list[tuple[int, str, str]]:
+    with get_db_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT f.id, f.nom, e.code
+                FROM formations f
+                JOIN etablissements e ON e.id = f."etablissementId"
+                WHERE f.statut = 'PUBLIE'
+            """)
+            return cursor.fetchall()
+
+
 def search_similar_chunks(
     query_embedding: list[float],
     top_k: int = 5,
@@ -238,8 +249,11 @@ def search_similar_chunks(
     *,
     catalogue_school: str | None = None,
     catalogue_kinds: list[str] | None = None,
+    formation_ids: list[int] | None = None,
+    content_pattern: str | None = None,
+    lexical_pattern: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Search published document chunks with optional catalogue filtering."""
+    """Search published, successfully processed document chunks."""
 
     if not isinstance(query_embedding, list):
         raise TypeError("query_embedding must be a list.")
@@ -291,193 +305,138 @@ def search_similar_chunks(
             "catalogue_kinds must not be empty when catalogue_school is provided."
         )
 
+    if lexical_pattern is not None:
+        if content_pattern is not None and content_pattern != lexical_pattern:
+            raise ValueError("Conflicting lexical patterns.")
+        content_pattern = lexical_pattern
+
+    # Convert the Python list into a pgvector-compatible object.
     query_vector = Vector(
         [float(value) for value in query_embedding]
     )
 
     search_query = """
         WITH eligible AS (
-            SELECT
-                dc.id AS chunk_id,
-                dc.contenu AS content,
-                dc."chunkIndex" AS chunk_index,
-                dc.metadata AS metadata,
+        SELECT
+            dc.id AS chunk_id,
+            dc.contenu AS content,
+            dc."chunkIndex" AS chunk_index,
+            dc.metadata AS metadata,
 
-                dv.id AS version_id,
-                dv.version AS document_version,
-                dv."nomFichier" AS filename,
+            dv.id AS version_id,
+            dv.version AS document_version,
+            dv."nomFichier" AS filename,
 
-                d.id AS document_id,
-                d.nom AS document_name,
-                d.type AS document_type,
-                d.description AS document_description,
-                d."etablissementId" AS etablissement_id,
-                d."formationId" AS formation_id,
+            d.id AS document_id,
+            d.nom AS document_name,
+            d.type AS document_type,
+            d.description AS document_description,
+            d."etablissementId" AS etablissement_id,
+            d."formationId" AS formation_id,
 
-                f.nom AS formation_name,
-                e.code AS establishment,
+            f.nom AS formation_name,
+            e.code AS establishment,
+            lower(btrim(regexp_replace(dc.contenu, '[[:space:]]+', ' ', 'g')))
+                AS normalized_content,
 
-                lower(
-                    btrim(regexp_replace(dc.contenu, '[[:space:]]+', ' ', 'g'))
-                ) AS normalized_content,
+            1 - (dc.embedding <=> %s) AS similarity
 
-                1 - (dc.embedding <=> %s) AS similarity
+        FROM document_chunks dc
 
-            FROM document_chunks dc
+        JOIN document_versions dv
+            ON dv.id = dc."documentVersionId"
 
-            JOIN document_versions dv
-                ON dv.id = dc."documentVersionId"
+        JOIN documents d
+            ON d.id = dv."documentId"
 
-            JOIN documents d
-                ON d.id = dv."documentId"
+        LEFT JOIN formations f
+            ON f.id = d."formationId"
 
-            LEFT JOIN formations f
-                ON f.id = d."formationId"
+        LEFT JOIN etablissements e
+            ON e.id = d."etablissementId"
 
-            LEFT JOIN etablissements e
-                ON e.id = d."etablissementId"
+        JOIN LATERAL (
+            SELECT td.statut, td."typeOperation"
+            FROM traitements_documents td
+            WHERE td."documentVersionId" = dv.id
+            ORDER BY td."createdAt" DESC, td.id DESC
+            LIMIT 1
+        ) latest_processing
+            ON latest_processing.statut = 'TERMINE'
+            AND latest_processing."typeOperation" <> 'SUPPRESSION'
 
-            JOIN LATERAL (
-                SELECT td.statut, td."typeOperation"
-                FROM traitements_documents td
-                WHERE td."documentVersionId" = dv.id
-                ORDER BY td."createdAt" DESC, td.id DESC
-                LIMIT 1
-            ) latest_processing
-                ON latest_processing.statut = 'TERMINE'
-                AND latest_processing."typeOperation" <> 'SUPPRESSION'
-
-            WHERE
-                dc.embedding IS NOT NULL
-
-                AND (
-                    %s::text IS NULL
-                    OR (
-                        d.type = 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
-                        AND e.code = %s
-                        AND dc.metadata->>'catalogue_kind' = ANY(%s::text[])
-                    )
+        WHERE
+            dc.embedding IS NOT NULL
+            AND (%s::int[] IS NULL OR d."formationId" = ANY(%s::int[]))
+            AND (%s::text IS NULL OR dc.contenu ~* %s)
+            AND (
+                %s::text IS NULL
+                OR (
+                    d.type = 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
+                    AND e.code = %s
+                    AND dc.metadata->>'catalogue_kind' = ANY(%s::text[])
                 )
-
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM document_versions newer
-                    WHERE newer."documentId" = dv."documentId"
-                        AND newer.version > dv.version
-                )
-
-                AND (
-                    d.type <> 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
-                    OR (
-                        d."uploadedBy" IS NULL
-                        AND (
-                            d.description LIKE 'school:%%'
-                            OR f.id IS NOT NULL
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM document_versions newer
+                WHERE newer."documentId" = dv."documentId"
+                    AND newer.version > dv.version
+            )
+            AND (
+                d.type <> 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
+                OR (
+                    d."uploadedBy" IS NULL
+                    AND (d.description LIKE 'school:%%' OR f.id IS NOT NULL)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'formations', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM formations cf
+                            WHERE cf.id = ref.id::int AND cf.statut = 'PUBLIE'
                         )
                     )
-                )
-
-                AND (
-                    d.type <> 'SMARTCAMPUS_CATALOGUE_AUTO_V1'
-                    OR (
-                        NOT EXISTS (
-                            SELECT 1
-                            FROM jsonb_array_elements_text(
-                                COALESCE(
-                                    dc.metadata->'catalogue_refs'->'formations',
-                                    '[]'::jsonb
-                                )
-                            ) ref(id)
-                            WHERE NOT EXISTS (
-                                SELECT 1
-                                FROM formations cf
-                                WHERE cf.id = ref.id::int
-                                    AND cf.statut = 'PUBLIE'
-                            )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'tarifs', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM tarifs ct
+                            WHERE ct.id = ref.id::int AND ct."statutPublication" = 'PUBLIE'
+                              AND (ct."dateDebutValidite" IS NULL OR ct."dateDebutValidite" <= NOW())
+                              AND (ct."dateFinValidite" IS NULL OR ct."dateFinValidite" >= NOW())
                         )
-
-                        AND NOT EXISTS (
-                            SELECT 1
-                            FROM jsonb_array_elements_text(
-                                COALESCE(
-                                    dc.metadata->'catalogue_refs'->'tarifs',
-                                    '[]'::jsonb
-                                )
-                            ) ref(id)
-                            WHERE NOT EXISTS (
-                                SELECT 1
-                                FROM tarifs ct
-                                WHERE ct.id = ref.id::int
-                                    AND ct."statutPublication" = 'PUBLIE'
-                                    AND (
-                                        ct."dateDebutValidite" IS NULL
-                                        OR ct."dateDebutValidite" <= NOW()
-                                    )
-                                    AND (
-                                        ct."dateFinValidite" IS NULL
-                                        OR ct."dateFinValidite" >= NOW()
-                                    )
-                            )
-                        )
-
-                        AND NOT EXISTS (
-                            SELECT 1
-                            FROM jsonb_array_elements_text(
-                                COALESCE(
-                                    dc.metadata->'catalogue_refs'->'conditions_admission',
-                                    '[]'::jsonb
-                                )
-                            ) ref(id)
-                            WHERE NOT EXISTS (
-                                SELECT 1
-                                FROM conditions_admission ca
-                                WHERE ca.id = ref.id::int
-                                    AND ca."statutPublication" = 'PUBLIE'
-                                    AND (
-                                        ca."dateDebutValidite" IS NULL
-                                        OR ca."dateDebutValidite" <= NOW()
-                                    )
-                                    AND (
-                                        ca."dateFinValidite" IS NULL
-                                        OR ca."dateFinValidite" >= NOW()
-                                    )
-                            )
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(
+                            COALESCE(dc.metadata->'catalogue_refs'->'conditions_admission', '[]'::jsonb)
+                        ) ref(id)
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM conditions_admission ca
+                            WHERE ca.id = ref.id::int AND ca."statutPublication" = 'PUBLIE'
+                              AND (ca."dateDebutValidite" IS NULL OR ca."dateDebutValidite" <= NOW())
+                              AND (ca."dateFinValidite" IS NULL OR ca."dateFinValidite" >= NOW())
                         )
                     )
                 )
-
-                AND d.statut = 'ACTIF'
-                AND d."statutPublication" = 'PUBLIE'
-                AND (
-                    d."formationId" IS NULL
-                    OR f.statut = 'PUBLIE'
-                )
+            )
+            AND d.statut = 'ACTIF'
+            AND d."statutPublication" = 'PUBLIE'
+            AND (
+                d."formationId" IS NULL
+                OR f.statut = 'PUBLIE'
+            )
 
         ), unique_passages AS (
             SELECT DISTINCT ON (normalized_content) *
             FROM eligible
-            WHERE similarity BETWEEN %s AND 1
-                AND normalized_content <> ''
+            WHERE similarity BETWEEN %s AND 1 AND normalized_content <> ''
             ORDER BY normalized_content, similarity DESC, chunk_id
         )
-
-        SELECT
-            chunk_id,
-            content,
-            chunk_index,
-            metadata,
-            version_id,
-            document_version,
-            filename,
-            document_id,
-            document_name,
-            document_type,
-            document_description,
-            etablissement_id,
-            formation_id,
-            formation_name,
-            establishment,
-            similarity
+        SELECT chunk_id, content, chunk_index, metadata, version_id, document_version,
+               filename, document_id, document_name, document_type, document_description,
+               etablissement_id, formation_id, formation_name, establishment, similarity
         FROM unique_passages
         ORDER BY similarity DESC, chunk_id
         LIMIT %s;
@@ -489,6 +448,10 @@ def search_similar_chunks(
                 search_query,
                 (
                     query_vector,
+                    formation_ids,
+                    formation_ids,
+                    content_pattern,
+                    content_pattern,
                     catalogue_school,
                     catalogue_school,
                     catalogue_kinds or [],

@@ -1,24 +1,25 @@
 # Correctif Ahlem — SA-52 et SA-56
 
-Le code est intégré localement sur `feature/SA-51-recherche-documentaire-rag`, à partir de `a5e8910`. Cette recette couvre les changements compatibles SA-52 et SA-56, dont la lecture des passages de catalogue déjà indexés. Le backend conserve son orchestration actuelle et ses migrations. L’indexation automatique du catalogue nécessite la livraison d’Omar. Sans ses passages structurés, la recherche documentaire habituelle reste disponible.
+Base : develop `ea2fc00`. Décompresser à la racine du projet existant, sur une branche de travail propre après sauvegarde et vérification des différences éventuelles depuis ce commit. Cette archive est indépendante de celle d'Omar : aucun fichier commun. Elle ne touche ni à l'orchestration de Hadil, ni aux migrations, ni au modèle Qwen3 1.7B / E5 / pgvector, ni aux paramètres de recherche existants.
 
 ## Changements
 
 - Réponse ciblée pour les questions explicites sur une formation présente dans une liste documentée (exemple : « L'IIT propose-t-il une formation en Génie Informatique ? » → confirmation courte avec citation). Filtrage des licences lorsque la question demande les licences. Si la formation n'est pas dans la liste, pas de confirmation inventée. Mise en forme des listes sans écraser les retours à la ligne.
 - Filtrage additionnel des passages d'un autre établissement quand la question mentionne explicitement IIT/ISA/ISB. Les documents généraux doivent mentionner un établissement demandé. Conserver l'abstention, les IDs et extraits complets des sources. Le LLM peut proposer facultativement une citation exacte courte ; elle n'est utilisée que dans les cas simples de langue/durée, si elle correspond à une ligne source complète et sans marque de restriction. Pas de paraphrase libre non vérifiée. Les autres réponses restent extractives : cette correction n'est pas un générateur général de synthèses, et les listes structurées non reconnues peuvent encore être trop longues.
 - Benchmark SA-56 : conserver les métriques de recherche et de citations ; ajouter la couverture lexicale du texte réellement affiché et la liste des sources citées. Cette couverture est un indicateur reproductible, pas une mesure sémantique de faithfulness. Les 70 cas restent inchangés ; aucun résultat nouveau n'est inventé. Ne pas comparer un score de couverture lexicale à une précision de recherche.
-- Le filtre SQL peut cibler les passages structurés d’un établissement et contrôle la publication et la validité des références. La persistance existante des sources dans NestJS est conservée.
+- Ne pas modifier la persistance des sources ou le filtre SQL sans défaut constaté. Vérifier ces comportements avec des tests d'intégration. Les 9 nouveaux tests isolés passent dans l'environnement de préparation avec un LLM simulé ; la suite complète, Ollama réel et le benchmark restent à exécuter.
 
 ## Installation
 
-Conserver l’installation Docker et les `.env` existants. Si le projet a été installé via le [mode équipe](../../infrastructure/TEAM.md), suivre ses commandes et utiliser son conteneur `smartcampus-team-ai-service`. Pour le projet Compose classique, depuis `infrastructure` :
+Depuis la racine du dépôt, conserver les `.env`, Docker et Ollama démarrés. Après remplacement : `git status --short`, `git diff --check`.
 
-```bash
-sudo docker compose up -d --build --no-deps ai-service
-sudo docker compose exec -T ai-service python -m unittest tests.test_rag tests.test_rag_focus -v
-```
+| Action | Windows PowerShell | Ubuntu |
+|---|---|---|
+| Reconstruire | `python infrastructure/team.py sync` | `python3 infrastructure/team.py sync` |
+| Vérifier | `python infrastructure/team.py check` | `python3 infrastructure/team.py check` |
+| Tests RAG | `docker exec -e SC_DOCUMENT_WORKER=0 smartcampus-team-ai-service python -m unittest tests.test_rag tests.test_rag_focus -v` | même commande |
 
-La suite contient 23 tests automatisés. La recette réelle et les benchmarks restent à exécuter sur l’environnement visé. Aucun reset ni seed n’est nécessaire pour ce correctif.
+Attendu : 21 tests (12 existants + 9 nouveaux), si aucune autre modification n'est intervenue. Un échec doit être analysé avant validation. Aucun reset.
 
 ## Recette réelle
 
@@ -34,10 +35,10 @@ Le document Markdown `SmartCampus_Test_RAG_IIT` de Mariem permet de reproduire l
 
 ## Reproduire le benchmark de 70 questions
 
-Utiliser le corpus exact `SmartCampus_RAG.zip`. Avec le mode équipe, remplacer le chemin du ZIP ci-dessous par son chemin local. Avec Compose classique, utiliser la [commande Docker du guide SA-51](RAG_SA-51.md#reproduire-lévaluation).
+Demander le corpus exact à Omar/Ahlem (nom de référence dans RAG_SA-51.md : SmartCampus_RAG.zip, peut être renommé). Mettre ce ZIP sous le nom `SmartCampus_RAG.zip` dans le dossier racine du projet **temporairement** (ne pas l'ajouter à Git). Puis depuis cette racine, Windows/Ubuntu :
 
 ```sh
-docker cp /chemin/vers/SmartCampus_RAG.zip smartcampus-team-ai-service:/tmp/SmartCampus_RAG.zip
+docker cp SmartCampus_RAG.zip smartcampus-team-ai-service:/tmp/SmartCampus_RAG.zip
 docker exec smartcampus-team-ai-service python -m app.scripts.evaluate_rag /tmp/SmartCampus_RAG.zip --with-llm
 ```
 

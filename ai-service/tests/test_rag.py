@@ -59,6 +59,7 @@ class RagApiTests(unittest.TestCase):
         }))
         with patch("app.api.routes.generate_query_embedding", return_value=[1]) as embed, \
              patch("app.api.routes.search_similar_chunks", return_value=[self.passage]), \
+             patch("app.api.routes.published_formation_identities", return_value=[(10,"Génie Civil","IIT")]), \
              patch("app.api.routes.llm_service.generate_response", model):
             response = self.client.post("/api/v1/chat", json=self.request)
         self.assertEqual(response.status_code, 200)
@@ -66,7 +67,7 @@ class RagApiTests(unittest.TestCase):
         self.assertEqual(body["status"], "answered")
         self.assertEqual(body["sources"][0]["version_id"], 7)
         self.assertEqual(body["sources"][0]["page"], 2)
-        self.assertIn("Français", body["response"])
+        self.assertIn("français", body["response"].casefold())
         self.assertIn("Génie Civil", embed.call_args.args[0])
         self.assertIn("historique", model.call_args.args[0][1]["content"])
 
