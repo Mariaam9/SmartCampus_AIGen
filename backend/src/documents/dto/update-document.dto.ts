@@ -41,5 +41,5 @@ export class UpdateDocumentDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  formationId?: number;
+  formationId?: number | null;
 }

@@ -42,21 +42,22 @@ export class DocumentsController {
   ) {}
 
   @Get()
-  findAll() {
-    return this.documentsService.findAll();
+  findAll(@CurrentUser() user: authUserInterface.AuthenticatedUser) {
+    return this.documentsService.findAll(user.id);
   }
 
   @Get(":id")
-  findOne(@Param("id", ParseIntPipe) id: number) {
-    return this.documentsService.findOne(id);
+  findOne(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: authUserInterface.AuthenticatedUser) {
+    return this.documentsService.findOne(id, user.id);
   }
 
   @Patch(":id")
   update(
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: UpdateDocumentDto,
+    @CurrentUser() user: authUserInterface.AuthenticatedUser,
   ) {
-    return this.documentsService.update(id, dto);
+    return this.documentsService.update(id, dto, user.id);
   }
 
   @Post()
@@ -98,17 +99,23 @@ export class DocumentsController {
   createVersion(
     @Param("id", ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: authUserInterface.AuthenticatedUser,
   ) {
-    return this.documentsService.createVersion(id, file);
+    return this.documentsService.createVersion(id, file, user.id);
   }
 
   @Get(":id/versions")
-  findVersions(@Param("id", ParseIntPipe) id: number) {
-    return this.documentsService.findVersions(id);
+  findVersions(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: authUserInterface.AuthenticatedUser) {
+    return this.documentsService.findVersions(id, user.id);
+  }
+
+  @Post(":id/retry")
+  retry(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: authUserInterface.AuthenticatedUser) {
+    return this.documentsService.retry(id, user.id);
   }
 
   @Delete(":id")
-  remove(@Param("id", ParseIntPipe) id: number) {
-    return this.documentsService.remove(id);
+  remove(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: authUserInterface.AuthenticatedUser) {
+    return this.documentsService.remove(id, user.id);
   }
 }
