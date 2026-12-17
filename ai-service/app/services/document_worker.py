@@ -10,6 +10,7 @@ from threading import Event, Thread
 
 import psycopg
 from psycopg.rows import dict_row
+from pgvector.psycopg import register_vector
 
 from app.database.connection import get_database_url
 from app.database.vector_store import save_document_chunks
@@ -24,7 +25,14 @@ ROOT = Path(os.getenv('DOCUMENTS_ROOT', '/app/uploads/documents')).resolve()
 
 
 def connect():
-    return psycopg.connect(get_database_url(), autocommit=True, row_factory=dict_row)
+    conn = psycopg.connect(get_database_url(), autocommit=True)
+    try:
+        register_vector(conn)
+    except Exception:
+        conn.close()
+        raise
+    conn.row_factory = dict_row
+    return conn
 
 
 def claim(conn):
@@ -62,9 +70,11 @@ def process(conn, job):
     if not state:
         raise ValueError('Document introuvable.')
     if job['operation'] == 'SUPPRESSION':
-        if state['status'] != 'SUPPRIME':
-            raise ValueError('Suppression non confirmée.')
         with conn.transaction():
+            conn.execute('SELECT id FROM documents WHERE id=%s FOR UPDATE', (job['document_id'],))
+            state = current(conn, job)
+            if not state or state['status'] != 'SUPPRIME':
+                raise ValueError('Suppression non confirmée.')
             conn.execute('''DELETE FROM document_chunks WHERE "documentVersionId" IN
                 (SELECT id FROM document_versions WHERE "documentId"=%s)''', (job['document_id'],))
             finish(conn, job)
@@ -76,25 +86,30 @@ def process(conn, job):
         raise ValueError('Fichier documentaire introuvable.')
     if path.stat().st_size > 20 * 1024 * 1024:
         raise ValueError('Fichier trop volumineux.')
-    extracted = extract_document(path.read_bytes(), job['filename'], job['document_id'], job['version_id'])
+    try:
+        extracted = extract_document(path.read_bytes(), job['filename'], job['document_id'], job['version_id'])
+    except ValueError as exc:
+        if 'no extractable text' in str(exc).lower():
+            raise ValueError('Aucun texte exploitable. Pour un PDF scanné, fournir une version avec texte sélectionnable (OCR préalable).') from exc
+        raise
     if extracted.get('status') not in ('SUCCESS', 'WARNING'):
         raise ValueError('Extraction impossible.')
     chunks = chunk_document(extracted)
     if not chunks.get('chunks'):
-        raise ValueError('Aucun passage extrait.')
+        raise ValueError('Aucun texte exploitable. Pour un PDF scanné, fournir une version avec texte sélectionnable (OCR préalable).')
     embeddings = generate_embeddings([c['content'] for c in chunks['chunks']])
-    # The existing vector-store operation replaces chunks atomically by version.
-    # Replaying a job cannot duplicate chunk indexes.
-    saved = save_document_chunks(chunks, embeddings)
-    if saved.get('status') != 'SUCCESS' or saved.get('saved_chunks') != len(chunks['chunks']):
-        raise ValueError('Stockage vectoriel incomplet.')
+    # Do not hold a database lock during expensive embedding inference.
+    # Serialize the final write against NestJS edits/deletion, then commit
+    # vectors, old-version cleanup and the processing status together.
     with conn.transaction():
-        # A new version or deletion can have arrived during inference. Retrieval already
-        # filters on the newest version, active publication and most recent job.
+        conn.execute('SELECT id FROM documents WHERE id=%s FOR UPDATE', (job['document_id'],))
         state = current(conn, job)
         if not state or state['status'] != 'ACTIF' or state['latest'] != job['version_id'] or state['latest_job'] != job['id']:
             finish(conn, job, 'Traitement remplacé par un changement plus récent.')
             return
+        saved = save_document_chunks(chunks, embeddings, connection=conn)
+        if saved.get('status') != 'SUCCESS' or saved.get('saved_chunks') != len(chunks['chunks']):
+            raise ValueError('Stockage vectoriel incomplet.')
         conn.execute('''DELETE FROM document_chunks WHERE "documentVersionId" IN
             (SELECT id FROM document_versions WHERE "documentId"=%s AND id<>%s)''',
             (job['document_id'], job['version_id']))

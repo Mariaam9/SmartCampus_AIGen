@@ -1,677 +1,175 @@
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
+import { unlink } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { CreateDocumentDto } from './dto/create-document.dto.js';
+import { UpdateDocumentDto } from './dto/update-document.dto.js';
+import { DataCreateDocumentsDto } from './dto/data-create-documents.dto.js';
 
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  InternalServerErrorException,
-} from "@nestjs/common";
-
-import { readFile, unlink } from "node:fs/promises";
-import { basename, extname } from "node:path";
-
-import { PrismaService } from "../prisma/prisma.service.js";
-import { DocumentStatus } from "../generated/prisma/client.js";
-import { AiService } from "../ai/ai.service.js";
-
-import { CreateDocumentDto } from "./dto/create-document.dto.js";
-import { UpdateDocumentDto } from "./dto/update-document.dto.js";
-import { DataCreateDocumentsDto } from "./dto/data-create-documents.dto.js";
+// Scope is derived from the authenticated profile, never from a client-supplied ID.
+// Historical general documents (null establishment) are manageable only by their uploader.
+const detail = {
+  etablissement: { select: { id: true, code: true, nom: true } },
+  formation: { select: { id: true, nom: true, niveau: true, statut: true } },
+  uploader: { select: { id: true, nom: true, prenom: true, email: true } },
+  versions: { orderBy: { version: 'desc' as const }, include: {
+    traitements: { orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }], take: 1 },
+  } },
+} satisfies Prisma.DocumentInclude;
+const CATALOGUE_SYSTEM_TYPE = 'SMARTCAMPUS_CATALOGUE_AUTO_V1';
+const job = (operation: 'AJOUT' | 'MODIFICATION' | 'SUPPRESSION') => ({ typeOperation: operation, statut: 'EN_ATTENTE' as const });
 
 @Injectable()
 export class DocumentsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly aiService: AiService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  // ==========================================
-  // GET ALL DOCUMENTS
-  // ==========================================
-
-  async findAll() {
-    return this.prisma.document.findMany({
-      where: {
-        statut: {
-          not: "SUPPRIME",
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-      include: {
-        etablissement: {
-          select: {
-            id: true,
-            code: true,
-            nom: true,
-          },
-        },
-        formation: {
-          select: {
-            id: true,
-            nom: true,
-            niveau: true,
-            statut: true,
-          },
-        },
-        versions: {
-          orderBy: {
-            version: "desc",
-          },
-          take: 1,
-          select: {
-            id: true,
-            version: true,
-            nomFichier: true,
-            createdAt: true,
-          },
-        },
-      },
-    });
+  private async school(userId: number) {
+    const profile = await this.prisma.responsable.findUnique({ where: { userId }, select: { etablissementId: true } });
+    if (!profile) throw new ForbiddenException('Profil responsable absent.');
+    return profile.etablissementId;
   }
-
-  // ==========================================
-  // GET ONE DOCUMENT
-  // ==========================================
-
-  async findOne(id: number) {
-    const document = await this.prisma.document.findFirst({
-      where: {
-        id,
-        statut: {
-          not: "SUPPRIME",
-        },
-      },
-      include: {
-        etablissement: {
-          select: {
-            id: true,
-            code: true,
-            nom: true,
-          },
-        },
-        formation: {
-          select: {
-            id: true,
-            nom: true,
-            niveau: true,
-            statut: true,
-          },
-        },
-        uploader: {
-          select: {
-            id: true,
-            nom: true,
-            prenom: true,
-            email: true,
-          },
-        },
-        versions: {
-          orderBy: {
-            version: "desc",
-          },
-          select: {
-            id: true,
-            version: true,
-            nomFichier: true,
-            hash: true,
-            createdAt: true,
-          },
-        },
-      },
-    });
-
-    if (!document) {
-      throw new NotFoundException(
-        `Document with ID ${id} not found`,
-      );
-    }
-
-    return document;
+  private scope(school: number, userId: number): Prisma.DocumentWhereInput {
+    return { type: { not: CATALOGUE_SYSTEM_TYPE }, OR: [{ etablissementId: school }, { etablissementId: null, uploadedBy: userId }] };
   }
-
-  // ==========================================
-  // UPDATE DOCUMENT
-  // ==========================================
-
-  async update(id: number, dto: UpdateDocumentDto) {
-    const document = await this.prisma.document.findFirst({
-      where: {
-        id,
-        statut: {
-          not: "SUPPRIME",
-        },
-      },
-      select: {
-        id: true,
-        etablissementId: true,
-        formationId: true,
-        statut: true,
-        versions: {
-          orderBy: { version: "desc" },
-          take: 1,
-          select: {
-            version: true,
-            traitements: {
-              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-              take: 1,
-              select: { statut: true, typeOperation: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (!document) {
-      throw new NotFoundException(
-        `Document with ID ${id} not found`,
-      );
-    }
-
-    const targetEtablissementId =
-      dto.etablissementId ?? document.etablissementId;
-
-    const targetFormationId =
-      dto.formationId !== undefined
-        ? dto.formationId
-        : document.formationId;
-
-    if (dto.etablissementId !== undefined) {
-      const etablissement =
-        await this.prisma.etablissement.findUnique({
-          where: { id: targetEtablissementId! },
-          select: { id: true },
-        });
-
-      if (!etablissement) {
-        throw new NotFoundException(
-          `Etablissement ${targetEtablissementId} not found.`,
-        );
-      }
-    }
-
-    if (targetFormationId !== null) {
-      const formation = await this.prisma.formation.findUnique({
-        where: { id: targetFormationId },
-        select: {
-          id: true,
-          etablissementId: true,
-        },
-      });
-
-      if (!formation) {
-        throw new NotFoundException(
-          `Formation ${targetFormationId} not found.`,
-        );
-      }
-
-      if (
-        targetEtablissementId === null ||
-        formation.etablissementId !== targetEtablissementId
-      ) {
-        throw new BadRequestException(
-          "The selected formation does not belong to the selected institution.",
-        );
-      }
-    }
-
-    const latest = document.versions[0];
-    const processing = latest?.traitements[0];
-    const publishing = dto.statutPublication === "PUBLIE";
-    if (publishing && (
-      document.statut !== "ACTIF" ||
-      processing?.statut !== "TERMINE" ||
-      processing.typeOperation === "SUPPRESSION"
-    )) {
-      throw new BadRequestException(
-        "Seule la dernière version indexée d’un document actif peut être publiée.",
-      );
-    }
-
-    return this.prisma.document.update({
-      where: {
-        id,
-        statut: publishing ? "ACTIF" : { not: "SUPPRIME" },
-        ...(publishing && {
-          versions: { none: { version: { gt: latest.version } } },
-        }),
-      },
-      data: {
-        ...dto,
-        etablissementId: targetEtablissementId,
-        formationId: targetFormationId,
-      },
-      include: {
-        etablissement: {
-          select: {
-            id: true,
-            code: true,
-            nom: true,
-          },
-        },
-        formation: {
-          select: {
-            id: true,
-            nom: true,
-            niveau: true,
-            statut: true,
-          },
-        },
-      },
-    });
+  private async formation(db: Prisma.TransactionClient, school: number, id?: number | null) {
+    if (id == null) return;
+    if (!await db.formation.findFirst({ where: { id, etablissementId: school }, select: { id: true } }))
+      throw new BadRequestException('La formation doit appartenir à votre établissement.');
   }
+  private publicData<T extends { versions: Array<{ taille: bigint | null; cheminFichier: string }> }>(doc: T) {
+    return { ...doc, versions: doc.versions.map(({ taille, cheminFichier: _private, ...v }) => ({ ...v, taille: taille?.toString() ?? null })) };
+  }
+  // Serialise mutations on the same document. Scope is checked again inside the transaction.
+  private async locked(tx: Prisma.TransactionClient, id: number, school: number, userId: number, includeDeleted = false) {
+    await tx.$queryRaw`SELECT id FROM documents WHERE id = ${id} FOR UPDATE`;
+    const doc = await tx.document.findFirst({ where: { id, ...this.scope(school, userId), ...(includeDeleted ? {} : { statut: { not: 'SUPPRIME' as const } }) }, include: detail });
+    if (!doc) throw new NotFoundException('Document introuvable.');
+    return doc;
+  }
+  async findAll(userId: number) {
+    const school = await this.school(userId);
+    const docs = await this.prisma.document.findMany({ where: { ...this.scope(school, userId), statut: { not: 'SUPPRIME' } }, include: detail, orderBy: { createdAt: 'desc' } });
+    return docs.map(d => this.publicData(d));
+  }
+  async findOne(id: number, userId: number) {
+    const school = await this.school(userId);
+    const doc = await this.prisma.document.findFirst({ where: { id, ...this.scope(school, userId), statut: { not: 'SUPPRIME' } }, include: detail });
+    if (!doc) throw new NotFoundException('Document introuvable.');
+    return this.publicData(doc);
+  }
+  async findVersions(id: number, userId: number) { return (await this.findOne(id, userId)).versions; }
 
-  // ==========================================
-  // CREATE DOCUMENT
-  // ==========================================
-
-  async create(
-    dto: CreateDocumentDto,
-    file: Express.Multer.File,
-    userId: number,
-  ) {
-    if (!file) {
-      throw new BadRequestException(
-        "A document file is required.",
-      );
-    }
-
-    // Validate establishment only when provided
-    if (dto.etablissementId !== undefined) {
-      const etablissement =
-        await this.prisma.etablissement.findUnique({
-          where: {
-            id: dto.etablissementId,
-          },
-          select: {
-            id: true,
-          },
-        });
-
-      if (!etablissement) {
-        await unlink(file.path).catch(() => undefined);
-
-        throw new NotFoundException(
-          `Etablissement ${dto.etablissementId} not found.`,
-        );
-      }
-    }
-
-    // Validate the selected formation
-    if (dto.formationId !== undefined) {
-      const formation = await this.prisma.formation.findUnique({
-        where: {
-          id: dto.formationId,
-        },
-        select: {
-          id: true,
-          etablissementId: true,
-        },
-      });
-
-      if (!formation) {
-        await unlink(file.path).catch(() => undefined);
-
-        throw new NotFoundException(
-          `Formation ${dto.formationId} not found.`,
-        );
-      }
-
-      // A formation must belong to the selected establishment
-      if (
-        dto.etablissementId === undefined ||
-        formation.etablissementId !== dto.etablissementId
-      ) {
-        await unlink(file.path).catch(() => undefined);
-
-        throw new BadRequestException(
-          "The selected formation does not belong to the selected institution.",
-        );
-      }
-    }
-
+  async create(dto: CreateDocumentDto, file: Express.Multer.File, userId: number) {
+    if (!file) throw new BadRequestException('Fichier obligatoire.');
     try {
-      const document = await this.prisma.document.create({
-        data: {
-          nom: dto.nom,
-          type: dto.type,
-          description: dto.description,
-          ...(dto.etablissementId !== undefined
-            ? { etablissementId: dto.etablissementId }
-            : {}),
-          formationId: dto.formationId,
-          uploadedBy: userId,
-
-          versions: {
-            create: {
-              version: 1,
-              nomFichier: file.originalname,
-              cheminFichier: `uploads/documents/${file.filename}`,
-              taille: BigInt(file.size),
-            },
-          },
-        },
-        include: {
-          etablissement: {
-            select: {
-              id: true,
-              code: true,
-              nom: true,
-            },
-          },
-          formation: {
-            select: {
-              id: true,
-              nom: true,
-              niveau: true,
-              statut: true,
-            },
-          },
-          versions: true,
-        },
+      if (dto.type === CATALOGUE_SYSTEM_TYPE) throw new BadRequestException('Type documentaire réservé au système.');
+      const school = await this.school(userId);
+      if (dto.etablissementId != null && dto.etablissementId !== school) throw new ForbiddenException('Établissement non autorisé.');
+      const doc = await this.prisma.$transaction(async tx => {
+        await this.formation(tx, school, dto.formationId);
+        return tx.document.create({ data: {
+          nom: dto.nom, type: dto.type, description: dto.description, etablissementId: school,
+          formationId: dto.formationId, uploadedBy: userId,
+          versions: { create: { version: 1, nomFichier: file.originalname, cheminFichier: `uploads/documents/${file.filename}`, taille: BigInt(file.size), traitements: { create: job('AJOUT') } } },
+        }, include: detail });
       });
-
-      return {
-        ...document,
-        versions: document.versions.map((version) => ({
-          ...version,
-          taille: version.taille?.toString() ?? null,
-        })),
-      };
-        } catch (error: unknown) {
-      console.error("DOCUMENT CREATION DATABASE ERROR:", error);
-
-      await unlink(file.path).catch(() => undefined);
-
-      throw new InternalServerErrorException(
-        "Unable to save the document. The uploaded file was removed.",
-      );
-    }
+      return this.publicData(doc);
+    } catch (error) { await unlink(file.path).catch(() => undefined); throw error; }
   }
-
-  // ==========================================
-  // BULK UPLOAD DOCUMENTS
-  // ==========================================
-
-  async uploadFiles(
-    dto: DataCreateDocumentsDto,
-    files: Express.Multer.File[],
-    userId: number,
-  ) {
-    if (!files || files.length === 0) {
-      throw new BadRequestException(
-        "At least one document file is required.",
-      );
+  async uploadFiles(dto: DataCreateDocumentsDto, files: Express.Multer.File[], userId: number) {
+    if (!files?.length) throw new BadRequestException('Fichier obligatoire.');
+    try {
+      const school = await this.school(userId);
+      if (dto.etablissementId != null && dto.etablissementId !== school) throw new ForbiddenException('Établissement non autorisé.');
+      await this.formation(this.prisma, school, dto.formationId);
+    } catch (error) {
+      await Promise.all(files.map(file => unlink(file.path).catch(() => undefined)));
+      throw error;
     }
-
-    if (files.length > 50) {
-      throw new BadRequestException(
-        "A maximum of 50 files is allowed.",
-      );
-    }
-
     const results: Array<Record<string, unknown>> = [];
-
     for (const file of files) {
-      let documentId: number | undefined;
-      let versionId: number | undefined;
-
       try {
-        const documentName = basename(
-          file.originalname,
-          extname(file.originalname),
-        );
-
-        // Create an independent document and version
-        const createdDocument = await this.create(
-          {
-            nom: documentName,
-            type: dto.type,
-            description: dto.description,
-            etablissementId: dto.etablissementId,
-            formationId: dto.formationId,
-          },
-          file,
-          userId,
-        );
-
-        documentId = createdDocument.id;
-        versionId = createdDocument.versions[0]?.id;
-
-        if (!versionId) {
-          throw new Error(
-            "The document version was not created.",
-          );
-        }
-
-        // Read uploaded file
-        const fileBuffer = await readFile(file.path);
-
-        // Process through existing FastAPI pipeline
-        const processing = await this.aiService.processDocument(
-          documentId,
-          versionId,
-          file.originalname,
-          fileBuffer,
-          file.mimetype,
-        );
-
-        // Return the same complete structure as GET /documents/:id
-        const document = await this.findOne(documentId);
-
-        results.push({
-          status: "SUCCESS",
-          document,
-          processing,
-        });
-
-      } catch (error: unknown) {
-        let document: unknown = null;
-
-        if (documentId !== undefined) {
-          try {
-            document = await this.findOne(documentId);
-          } catch {
-            document = null;
-          }
-        }
-
-        results.push({
-          status: "FAILED",
-          filename: file.originalname,
-          document,
-          documentId: documentId ?? null,
-          versionId: versionId ?? null,
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unknown document processing error.",
-        });
+        const doc = await this.create({ ...dto, nom: basename(file.originalname, extname(file.originalname)) }, file, userId);
+        results.push({ status: 'QUEUED', document: doc, processing: { status: 'EN_ATTENTE' } });
+      } catch (error) {
+        results.push({ status: 'FAILED', filename: file.originalname, error: error instanceof Error ? error.message : 'Import impossible.' });
       }
     }
-
-    const succeeded = results.filter(
-      (result) => result.status === "SUCCESS",
-    ).length;
-
-    return {
-      totalFiles: files.length,
-      succeeded,
-      failed: files.length - succeeded,
-      results,
-    };
+    const queued = results.filter(r => r.status === 'QUEUED').length;
+    // succeeded means files accepted, NOT completed indexing; queued is explicit.
+    return { totalFiles: files.length, queued, succeeded: queued, failed: files.length - queued, results };
   }
-
-  // ==========================================
-  // CREATE NEW DOCUMENT VERSION
-  // ==========================================
-
-  async createVersion(
-    documentId: number,
-    file: Express.Multer.File,
-  ) {
-    if (!file) {
-      throw new BadRequestException(
-        "A document file is required.",
-      );
-    }
-
-    const document = await this.prisma.document.findUnique({
-      where: {
-        id: documentId,
-      },
-      select: {
-        id: true,
-        statut: true,
-      },
+  async update(id: number, dto: UpdateDocumentDto, userId: number) {
+    if (dto.type === CATALOGUE_SYSTEM_TYPE) throw new BadRequestException('Type documentaire réservé au système.');
+    const school = await this.school(userId);
+    if (dto.etablissementId != null && dto.etablissementId !== school) throw new ForbiddenException('Établissement non autorisé.');
+    return this.prisma.$transaction(async tx => {
+      const doc = await this.locked(tx, id, school, userId);
+      await this.formation(tx, school, dto.formationId === undefined ? doc.formationId : dto.formationId);
+      const latest = doc.versions[0];
+      const processing = latest?.traitements[0];
+      const metadataChanged = (['nom', 'type', 'description', 'formationId'] as const).some(k => dto[k] !== undefined && dto[k] !== doc[k]) || doc.etablissementId === null;
+      if (metadataChanged && dto.statutPublication === 'PUBLIE') throw new BadRequestException('Modifier les métadonnées puis publier après indexation.');
+      const publishing = dto.statutPublication === 'PUBLIE';
+      if (publishing && (doc.statut !== 'ACTIF' || processing?.statut !== 'TERMINE' || processing.typeOperation === 'SUPPRESSION'))
+        throw new BadRequestException('Seule la dernière version indexée peut être publiée.');
+      if (publishing) {
+        const [counts] = await tx.$queryRaw<Array<{ total: bigint; valid: bigint }>>`
+          SELECT count(*) AS total, count(*) FILTER (WHERE embedding IS NOT NULL AND vector_dims(embedding)=384 AND vector_norm(embedding)>0) AS valid
+          FROM document_chunks WHERE "documentVersionId"=${latest.id}`;
+        if (!counts || counts.total === 0n || counts.valid !== counts.total)
+          throw new BadRequestException('Tous les fragments doivent être vectorisés avant publication.');
+      }
+      const updated = await tx.document.update({ where: { id }, data: {
+        ...dto, etablissementId: doc.etablissementId ?? school,
+        ...(metadataChanged ? { statutPublication: 'BROUILLON' as const } : {}),
+      }, include: detail });
+      if (metadataChanged && latest) {
+        await tx.traitementDocument.create({ data: { documentVersionId: latest.id, ...job('MODIFICATION') } });
+        return this.publicData(await tx.document.findUniqueOrThrow({ where: { id }, include: detail }));
+      }
+      return this.publicData(updated);
     });
-
-    if (!document) {
-      await unlink(file.path).catch(() => undefined);
-
-      throw new NotFoundException(
-        `Document with ID ${documentId} not found.`,
-      );
-    }
-
-    if (document.statut !== "ACTIF") {
-      await unlink(file.path).catch(() => undefined);
-
-      throw new BadRequestException(
-        "A new version cannot be published for an inactive document.",
-      );
-    }
-
+  }
+  async createVersion(id: number, file: Express.Multer.File, userId: number) {
+    if (!file) throw new BadRequestException('Fichier obligatoire.');
     try {
-      const latestVersion =
-        await this.prisma.documentVersion.aggregate({
-          where: {
-            documentId,
-          },
-          _max: {
-            version: true,
-          },
-        });
-
-      const nextVersion =
-        (latestVersion._max.version ?? 0) + 1;
-
-      const { versions: [version] } = await this.prisma.document.update({
-        where: { id: documentId, statut: "ACTIF" },
-        data: {
-          statutPublication: "BROUILLON",
-          versions: {
-            create: {
-              version: nextVersion,
-              nomFichier: file.originalname,
-              cheminFichier: `uploads/documents/${file.filename}`,
-              taille: BigInt(file.size),
-            },
-          },
-        },
-        select: {
-          versions: { where: { version: nextVersion } },
-        },
+      const school = await this.school(userId);
+      return await this.prisma.$transaction(async tx => {
+        const doc = await this.locked(tx, id, school, userId);
+        if (doc.statut !== 'ACTIF') throw new BadRequestException('Document inactif.');
+        const updated = await tx.document.update({ where: { id }, data: {
+          statutPublication: 'BROUILLON',
+          versions: { create: { version: (doc.versions[0]?.version ?? 0) + 1, nomFichier: file.originalname, cheminFichier: `uploads/documents/${file.filename}`, taille: BigInt(file.size), traitements: { create: job('MODIFICATION') } } },
+        }, include: detail });
+        return this.publicData(updated).versions[0];
       });
-
-      return {
-        ...version,
-        taille: version.taille?.toString() ?? null,
-      };
-    } catch {
-      await unlink(file.path).catch(() => undefined);
-
-      throw new InternalServerErrorException(
-        "Unable to publish the new document version. The uploaded file was removed.",
-      );
-    }
+    } catch (error) { await unlink(file.path).catch(() => undefined); throw error; }
   }
-
-  // ==========================================
-  // GET DOCUMENT VERSIONS
-  // ==========================================
-
-  async findVersions(documentId: number) {
-    const document = await this.prisma.document.findUnique({
-      where: {
-        id: documentId,
-      },
-      select: {
-        id: true,
-      },
+  async retry(id: number, userId: number) {
+    const school = await this.school(userId);
+    return this.prisma.$transaction(async tx => {
+      const doc = await this.locked(tx, id, school, userId, true);
+      const latest = doc.versions[0];
+      const previous = latest?.traitements[0];
+      if (!latest || previous?.statut !== 'ECHEC') throw new ConflictException('Seul un traitement échoué peut être relancé.');
+      if (doc.statut !== 'SUPPRIME') await tx.document.update({ where: { id }, data: { statutPublication: 'BROUILLON' } });
+      return tx.traitementDocument.create({ data: { documentVersionId: latest.id, ...job(doc.statut === 'SUPPRIME' ? 'SUPPRESSION' : latest.version === 1 ? 'AJOUT' : 'MODIFICATION') } });
     });
-
-    if (!document) {
-      throw new NotFoundException(
-        `Document with ID ${documentId} not found.`,
-      );
-    }
-
-    const versions =
-      await this.prisma.documentVersion.findMany({
-        where: {
-          documentId,
-        },
-        orderBy: {
-          version: "desc",
-        },
-        select: {
-          id: true,
-          version: true,
-          nomFichier: true,
-          cheminFichier: true,
-          taille: true,
-          hash: true,
-          createdAt: true,
-        },
-      });
-
-    return versions.map((version) => ({
-      ...version,
-      taille: version.taille?.toString() ?? null,
-    }));
   }
-
-  // ==========================================
-  // SOFT DELETE DOCUMENT
-  // ==========================================
-
-  async remove(id: number) {
-    const document = await this.prisma.document.findUnique({
-      where: {
-        id,
-      },
-      select: {
-        id: true,
-        statut: true,
-      },
-    });
-
-    if (!document) {
-      throw new NotFoundException(
-        `Document with ID ${id} not found.`,
-      );
-    }
-
-    if (document.statut === DocumentStatus.SUPPRIME) {
-      throw new BadRequestException(
-        "This document has already been deleted.",
-      );
-    }
-
-    return this.prisma.document.update({
-      where: {
-        id,
-      },
-      data: {
-        statut: DocumentStatus.SUPPRIME,
-      },
-      select: {
-        id: true,
-        nom: true,
-        statut: true,
-        updatedAt: true,
-      },
+  async remove(id: number, userId: number) {
+    const school = await this.school(userId);
+    return this.prisma.$transaction(async tx => {
+      const doc = await this.locked(tx, id, school, userId);
+      const latest = doc.versions[0];
+      const updated = await tx.document.update({ where: { id }, data: { statut: 'SUPPRIME', statutPublication: 'ARCHIVE' }, select: { id: true, nom: true, statut: true, updatedAt: true } });
+      // Deletion is effective in both relational state and vector storage
+      // in this transaction; keep version and job metadata for audit.
+      await tx.$executeRaw`DELETE FROM document_chunks WHERE "documentVersionId" IN
+        (SELECT id FROM document_versions WHERE "documentId"=${id})`;
+      if (latest) await tx.traitementDocument.create({ data: { documentVersionId: latest.id, ...job('SUPPRESSION') } });
+      return updated;
     });
   }
 }
