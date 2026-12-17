@@ -1,5 +1,5 @@
-
 import math
+from contextlib import nullcontext
 from typing import Any
 
 from pgvector import Vector
@@ -16,6 +16,8 @@ from app.database.connection import get_db_connection
 def save_document_chunks(
     chunk_result: dict[str, Any],
     embeddings: list[list[float]],
+    *,
+    connection=None,
 ) -> dict[str, Any]:
     """Save document chunks and their embeddings in PostgreSQL."""
 
@@ -104,7 +106,7 @@ def save_document_chunks(
         VALUES (%s, %s, %s, %s, %s);
     """
 
-    with get_db_connection() as conn:
+    with (get_db_connection() if connection is None else nullcontext(connection)) as conn:
         with conn.transaction():
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -143,6 +145,22 @@ def start_document_processing(
     with get_db_connection() as conn:
         with conn.transaction():
             with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT d.type
+                    FROM document_versions v
+                    JOIN documents d ON d.id = v."documentId"
+                    WHERE v.id = %s;
+                    """,
+                    (version_id,),
+                )
+
+                row = cursor.fetchone()
+
+                if row is None or row[0] == "SMARTCAMPUS_CATALOGUE_AUTO_V1":
+                    raise ValueError(
+                        "Document version not available for manual processing."
+                    )
                 cursor.execute(
                     """
                     INSERT INTO traitements_documents (
@@ -233,6 +251,7 @@ def search_similar_chunks(
     catalogue_kinds: list[str] | None = None,
     formation_ids: list[int] | None = None,
     content_pattern: str | None = None,
+    lexical_pattern: str | None = None,
 ) -> list[dict[str, Any]]:
     """Search published, successfully processed document chunks."""
 
@@ -259,8 +278,37 @@ def search_similar_chunks(
     if not 1 <= top_k <= 50:
         raise ValueError("top_k must be between 1 and 50.")
 
-    if not -1 <= min_similarity <= 1:
-        raise ValueError("min_similarity must be between -1 and 1.")
+    if (
+        not isinstance(min_similarity, (int, float))
+        or isinstance(min_similarity, bool)
+        or not math.isfinite(min_similarity)
+        or not -1 <= min_similarity <= 1
+    ):
+        raise ValueError("min_similarity must be a finite number between -1 and 1.")
+
+    if catalogue_school is not None:
+        if not isinstance(catalogue_school, str) or not catalogue_school.strip():
+            raise ValueError("catalogue_school must be a non-empty string.")
+
+    if catalogue_kinds is not None:
+        if (
+            not isinstance(catalogue_kinds, list)
+            or not all(
+                isinstance(kind, str) and kind.strip()
+                for kind in catalogue_kinds
+            )
+        ):
+            raise ValueError("catalogue_kinds must be a list of non-empty strings.")
+
+    if catalogue_school is not None and not catalogue_kinds:
+        raise ValueError(
+            "catalogue_kinds must not be empty when catalogue_school is provided."
+        )
+
+    if lexical_pattern is not None:
+        if content_pattern is not None and content_pattern != lexical_pattern:
+            raise ValueError("Conflicting lexical patterns.")
+        content_pattern = lexical_pattern
 
     # Convert the Python list into a pgvector-compatible object.
     query_vector = Vector(
