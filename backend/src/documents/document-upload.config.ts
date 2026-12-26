@@ -4,6 +4,8 @@ import { diskStorage } from "multer";
 import { extname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { normalizeUploadName } from './upload-name.js';
+
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -30,6 +32,7 @@ export const documentUploadOptions = {
       acceptFile: boolean,
     ) => void,
   ) => {
+    file.originalname = normalizeUploadName(file.originalname);
     const extension = extname(file.originalname).toLowerCase();
 
     const isPdf =
@@ -48,7 +51,8 @@ export const documentUploadOptions = {
       extension === ".md" &&
       (
         file.mimetype === "text/markdown" ||
-        file.mimetype === "text/plain"
+        file.mimetype === "text/plain" ||
+        file.mimetype === "application/octet-stream"
       );
 
     if (!isPdf && !isDocx && !isTxt && !isMd) {

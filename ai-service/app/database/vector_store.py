@@ -429,10 +429,10 @@ def search_similar_chunks(
             )
 
         ), unique_passages AS (
-            SELECT DISTINCT ON (normalized_content) *
+            SELECT DISTINCT ON (document_id, normalized_content) *
             FROM eligible
             WHERE similarity BETWEEN %s AND 1 AND normalized_content <> ''
-            ORDER BY normalized_content, similarity DESC, chunk_id
+            ORDER BY document_id, normalized_content, similarity DESC, chunk_id
         )
         SELECT chunk_id, content, chunk_index, metadata, version_id, document_version,
                filename, document_id, document_name, document_type, document_description,
